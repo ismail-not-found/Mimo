@@ -1,6 +1,5 @@
 /// Mimo — Supabase servisi.
 /// Supabase client'ını başlatır ve uygulama genelinde erişilebilir hale getirir.
-
 import 'package:flutter/foundation.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -33,10 +32,15 @@ class SupabaseService {
   /// SUPABASE_URL / SUPABASE_ANON_KEY tanımsızsa açık hata fırlatır.
   static Future<void> initialize() async {
     if (SupabaseConfig.url == null || SupabaseConfig.anonKey == null) {
+      final missing = <String>[];
+      if (SupabaseConfig.url == null) missing.add('SUPABASE_URL');
+      if (SupabaseConfig.anonKey == null) missing.add('SUPABASE_ANON_KEY');
       throw SupabaseConfigMissingException(
-        'SUPABASE_URL ve SUPABASE_ANON_KEY ortam değişkenleri tanımlı değil. '
-        'flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=... '
-        'şeklinde çalıştırın veya .env dosyası ekleyin (.env.example\'e bakın).',
+        'Eksik ortam değişkeni(ler): ${missing.join(', ')}. '
+        'Uygulamayı şöyle çalıştırın: '
+        'flutter run --dart-define=SUPABASE_URL=https://... '
+        '--dart-define=SUPABASE_ANON_KEY=sb_... '
+        'veya .env dosyası ekleyin (.env.example\'e bakın).',
       );
     }
     await Supabase.initialize(

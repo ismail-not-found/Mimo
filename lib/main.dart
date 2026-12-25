@@ -22,6 +22,8 @@ void main() async {
   // Supabase'i başlat (placeholder değerler ile, kullanıcı kendi credentials'ını ekleyecek)
   try {
     await SupabaseService.initialize();
+  } on SupabaseConfigMissingException catch (e) {
+    debugPrint('❌ $e');
   } catch (e) {
     debugPrint('⚠️ Supabase initialization failed: $e');
   }
