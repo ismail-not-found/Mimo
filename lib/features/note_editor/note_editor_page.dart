@@ -1,17 +1,17 @@
 /// Mimo — Çizim Tuval ekranı (/create).
 /// Koyu tema: üst bar, paper zeminli tuval, renk/kalınlık not inputu, gönder butonu.
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mimo/core/components/circle_icon_button.dart';
 import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
+import 'package:mimo/core/services/connectivity_service.dart';
+import 'package:mimo/core/services/offline_queue_service.dart';
 import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/data/models/note.dart';
 import 'package:mimo/features/drawing/drawing_controller.dart';
 import 'package:mimo/features/drawing/drawing_canvas.dart';
-import 'package:mimo/features/drawing/drawing_models.dart';
 import 'package:mimo/features/note_delivery/note_provider.dart';
 
 class NoteEditorPage extends ConsumerStatefulWidget {
@@ -71,64 +71,123 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
                   AppDimens.pagePadding,
                   AppDimens.spacingS,
                 ),
-                child: Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircleIconButton(
-                      icon: Icons.close,
-                      onPressed: () => context.pop(),
-                      size: AppDimens.iconButtonSize,
-                    ),
-                    const SizedBox(width: AppDimens.spacingM),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Çizim Tuvalı',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            'Kerem için',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                     Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
                         CircleIconButton(
-                          icon: Icons.undo,
-                          onPressed: _controller.undo,
-                          backgroundColor: AppColors.surfaceRaised,
+                          icon: Icons.close,
+                          onPressed: () => context.pop(),
                           size: AppDimens.iconButtonSize,
                         ),
-                        const SizedBox(width: AppDimens.spacingS),
-                        CircleIconButton(
-                          icon: Icons.delete,
-                          onPressed: _controller.clear,
-                          backgroundColor: AppColors.surfaceRaised,
-                          size: AppDimens.iconButtonSize,
+                        const SizedBox(width: AppDimens.spacingM),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Çizim Tuvalı',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                'Kerem için',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(width: AppDimens.spacingS),
-                        PillButton(
-                          text: 'Gönder ↑',
-                          variant: PillButtonVariant.primary,
-                          height: 40,
-                          onPressed: _onSendPressed,
-                          icon: Icons.upload,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircleIconButton(
+                              icon: Icons.undo,
+                              onPressed: _controller.undo,
+                              backgroundColor: AppColors.surfaceRaised,
+                              size: AppDimens.iconButtonSize,
+                            ),
+                            const SizedBox(width: AppDimens.spacingS),
+                            CircleIconButton(
+                              icon: Icons.delete,
+                              onPressed: _controller.clear,
+                              backgroundColor: AppColors.surfaceRaised,
+                              size: AppDimens.iconButtonSize,
+                            ),
+                            const SizedBox(width: AppDimens.spacingS),
+                            PillButton(
+                              text: 'Gönder ↑',
+                              variant: PillButtonVariant.primary,
+                              height: 40,
+                              onPressed: _onSendPressed,
+                              icon: Icons.upload,
+                            ),
+                          ],
                         ),
                       ],
                     ),
+                    const SizedBox(height: AppDimens.spacingM),
+                    // Çevrimdışı uyarı
+                    if (!ConnectivityService.instance.isOnline.value)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppDimens.spacingM,
+                          vertical: AppDimens.spacingS,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.dangerSoft,
+                          borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.wifi_off,
+                              size: 16,
+                              color: AppColors.danger,
+                            ),
+                            const SizedBox(width: AppDimens.spacingS),
+                            Text(
+                              'Çevrimdışı - Not kuyraya alınacak',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.danger,
+                              ),
+                            ),
+                            if (OfflineQueueService.instance.pendingCount > 0) ...[
+                              const SizedBox(width: AppDimens.spacingS),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.danger,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  '${OfflineQueueService.instance.pendingCount} bekliyor',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -347,7 +406,19 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
           );
 
       if (mounted) {
-        context.go('/connection-success');
+        if (!ConnectivityService.instance.isOnline.value) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'Çevrimdışı - Not kuyraya alındı, bağlantı dönünce gönderilecek',
+              ),
+              backgroundColor: AppColors.dangerSoft,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        } else {
+          context.go('/connection-success');
+        }
       }
     } catch (e) {
       if (mounted) {

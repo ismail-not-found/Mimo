@@ -1,13 +1,23 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:mimo/core/constants/app_constants.dart';
-import 'package:mimo/core/routing/app_router.dart';
+import 'package:mimo/core/services/connectivity_service.dart';
 import 'package:mimo/core/services/notification_service.dart';
+import 'package:mimo/core/services/offline_queue_service.dart';
 import 'package:mimo/core/services/supabase_service.dart';
 import 'package:mimo/core/theme/app_theme.dart';
+import 'package:mimo/core/routing/app_router.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Hive'i başlat (offline kuyruk için)
+  await Hive.initFlutter();
+
+  // Offline kuyruğu servisini başlat
+  await OfflineQueueService.instance.init();
 
   // Supabase'i başlat (placeholder değerler ile, kullanıcı kendi credentials'ını ekleyecek)
   try {
@@ -21,6 +31,14 @@ void main() async {
     await NotificationService().initialize();
   } catch (e) {
     debugPrint('⚠️ NotificationService initialization failed: $e');
+  }
+
+  // İnternet bağlantısını izlemeye başla
+  await ConnectivityService.instance.startListening();
+
+  // Uygulama başlatılında bekleyen notları tekrar dene
+  if (ConnectivityService.instance.isOnline.value) {
+    await OfflineQueueService.instance.retryPending();
   }
 
   runApp(const ProviderScope(child: MimoApp()));
