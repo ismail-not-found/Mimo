@@ -1,0 +1,132 @@
+/// Mimo — Drawing controller.
+/// Stroke yönetimi, undo/redo, temizleme ve PNG export.
+import 'dart:typed_data';
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:mimo/features/drawing/drawing_models.dart';
+
+class DrawingController extends ChangeNotifier {
+  final List<DrawingStroke> _strokes = [];
+  final List<List<DrawingStroke>> _undoStack = [];
+  final List<List<DrawingStroke>> _redoStack = [];
+
+  DrawingStroke? _currentStroke;
+
+  /// Mevcut çizim çizgilerinin listesidir.
+  List<DrawingStroke> get strokes => List.unmodifiable(_strokes);
+
+  /// Çizim boş mu?
+  bool get isEmpty => _strokes.isEmpty;
+
+  /// Seçili kalem rengi.
+  Color selectedColor = AppDrawingColors.defaultPenColor;
+
+  /// Seçili kalınlık.
+  double selectedWidth = 3.0;
+
+  /// Silgi modu açık mı?
+  bool isEraserMode = false;
+
+  /// Yeni bir stroke başlatır.
+  void startStroke(Offset offset, double pressure) {
+    _redoStack.clear();
+
+    _currentStroke = DrawingStroke(
+      points: [
+        DrawingPoint(offset: offset, pressure: pressure),
+      ],
+      color: isEraserMode ? AppDrawingColors.eraserColor : selectedColor,
+      strokeWidth: selectedWidth,
+      isEraser: isEraserMode,
+    );
+  }
+
+  /// Mevcut stroke'a nokta ekler.
+  void addPoint(Offset offset, double pressure) {
+    if (_currentStroke == null) return;
+
+    _currentStroke = DrawingStroke(
+      points: [..._currentStroke!.points, DrawingPoint(offset: offset, pressure: pressure)],
+      color: _currentStroke!.color,
+      strokeWidth: _currentStroke!.strokeWidth,
+      isEraser: _currentStroke!.isEraser,
+    );
+    notifyListeners();
+  }
+
+  /// Mevcut stroke'ı bitirir ve listesine ekler.
+  void endStroke() {
+    if (_currentStroke == null) return;
+
+    // Undo stack'e önceki state'i kaydet
+    _undoStack.add(List.unmodifiable(_strokes));
+    _redoStack.clear();
+
+    _strokes.add(_currentStroke!);
+    _currentStroke = null;
+    notifyListeners();
+  }
+
+  /// Geri al (undo).
+  void undo() {
+    if (_undoStack.isEmpty) return;
+
+    final previous = _undoStack.removeLast();
+    _redoStack.add(List.unmodifiable(_strokes));
+    _strokes.clear();
+    _strokes.addAll(previous);
+    notifyListeners();
+  }
+
+  /// İleri al (redo).
+  void redo() {
+    if (_redoStack.isEmpty) return;
+
+    final next = _redoStack.removeLast();
+    _undoStack.add(List.unmodifiable(_strokes));
+    _strokes.clear();
+    _strokes.addAll(next);
+    notifyListeners();
+  }
+
+  /// Tüm çizimi temizler.
+  void clear() {
+    if (_strokes.isEmpty && _currentStroke == null) return;
+
+    _undoStack.add(List.unmodifiable(_strokes));
+    _redoStack.clear();
+    _strokes.clear();
+    _currentStroke = null;
+    notifyListeners();
+  }
+
+  /// Şeffaf PNG export eder (strokes ile boyanmış, arkaplan şeffaf).
+  Future<Uint8List> exportPNG({required int width, required int height}) async {
+    final recorder = PictureRecorder();
+    final canvas = Canvas(recorder);
+    for (final stroke in strokes) {
+      final paint = Paint()
+        ..color = stroke.color
+        ..strokeWidth = stroke.strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..blendMode = stroke.isEraser ? BlendMode.clear : BlendMode.srcOver;
+      for (int i = 0; i < stroke.points.length - 1; i++) {
+        canvas.drawLine(stroke.points[i].offset, stroke.points[i + 1].offset, paint);
+      }
+    }
+    final picture = recorder.endRecording();
+    final rendered = await picture.toImage(width, height);
+    final byteData = await rendered.toByteData(format: ImageByteFormat.png);
+    return byteData!.buffer.asUint8List();
+  }
+
+  @override
+  void dispose() {
+    _strokes.clear();
+    _undoStack.clear();
+    _redoStack.clear();
+    _currentStroke = null;
+    super.dispose();
+  }
+}
