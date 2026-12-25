@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSAppGroupIdentifiers</key>
+	<array>
+		<string>group.com.ismail.mimo</string>
+	</array>
 </dict>
 </plist>

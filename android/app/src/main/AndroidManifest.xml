@@ -45,7 +45,16 @@
 
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
-    </application>
+        <receiver android:name=".MimoAppWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mimo_widget_info" />
+        </receiver>
+        </application>
     <queries>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

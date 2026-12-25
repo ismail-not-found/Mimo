@@ -1,12 +1,16 @@
 /// Mimo — Ana sayfa ve alt navigasyon çubuğu.
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mimo/core/constants/app_constants.dart';
+import 'package:mimo/core/theme/app_theme.dart';
+import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:go_router/go_router.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends ConsumerWidget {
   const HomePage({super.key});
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: AppColors.warmCream,
       appBar: AppBar(
@@ -37,15 +41,15 @@ class HomePage extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () {
-      final auth = context.read<AuthNotifier>();
-      if (!auth.isSignedIn) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Lütfen önce giriş yapın')),
-        );
-        return;
-      }
-      context.go(AppRoutes.create);
-    },
+                  final auth = ref.read(authNotifierProvider.notifier);
+                  if (!auth.isSignedIn) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Lütfen önce giriş yapın')),
+                    );
+                    return;
+                  }
+                  context.go(AppRoutes.create);
+                },
                 child: const Text('Yeni Not Oluştur'),
               ),
             ),
@@ -76,6 +80,7 @@ class HomePage extends StatelessWidget {
 /// Alt navigasyon çubuğu.
 class MainBottomNav extends StatefulWidget {
   const MainBottomNav({super.key});
+
   @override
   State<MainBottomNav> createState() => _MainBottomNavState();
 }
@@ -95,17 +100,18 @@ class _MainBottomNavState extends State<MainBottomNav> {
     return BottomNavigationBar(
       currentIndex: _selectedIndex,
       onTap: (index) {
-          final auth = context.read<AuthNotifier>();
-          // protected rotalar: index 1 (Oluştur), 2 (Anılar), 3 (Profil)
-          if (!auth.isSignedIn && index != 0) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Lütfen önce giriş yapın')),
-            );
-            return;
-          }
-          setState(() => _selectedIndex = index);
-          context.go(_routes[index]);
-        },
+        final container = ProviderScope.containerOf(context);
+        final auth = container.read(authNotifierProvider.notifier);
+        // protected rotalar: index 1 (Oluştur), 2 (Anılar), 3 (Profil)
+        if (!auth.isSignedIn && index != 0) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Lütfen önce giriş yapın')),
+          );
+          return;
+        }
+        setState(() => _selectedIndex = index);
+        context.go(_routes[index]);
+      },
       items: const [
         BottomNavigationBarItem(
           icon: Icon(Icons.home_rounded),
