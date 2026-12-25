@@ -87,6 +87,27 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
   bool get onboardingCompleted =>
       state.value?.profile?.onboardingCompleted ?? false;
 
+  /// JWT süresi dolmuş veya oturum geçersizse kullanıcıyı temizler ve net mesaj gösterir.
+  bool _handleAuthException(AuthException e) {
+    final msg = e.message.toLowerCase();
+    final isExpired =
+        msg.contains('jwt expired') ||
+        msg.contains('pgrst303') ||
+        msg.contains('unauthorized') ||
+        msg.contains('invalid jwt') ||
+        msg.contains('token expired');
+
+    if (isExpired) {
+      state = AsyncValue.data(AuthState.error(
+        'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.',
+      ));
+      // Oturumu temizle
+      signOut();
+      return true;
+    }
+    return false;
+  }
+
   /// E-posta/şifre ile giriş yapar. Başarılı olunca true döner.
   Future<bool> signIn({
     required String email,
@@ -112,6 +133,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
       }
       return true;
     } on AuthException catch (e) {
+      if (_handleAuthException(e)) return false;
       state = AsyncValue.data(AuthState.error(e.message));
       return false;
     } catch (e) {
@@ -151,6 +173,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
         return false;
       }
     } on AuthException catch (e) {
+      if (_handleAuthException(e)) return false;
       state = AsyncValue.data(AuthState.error(e.message));
       return false;
     } catch (e) {
@@ -165,6 +188,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
     state = AsyncValue.data(AuthState.loading());
     try {
       await _repository.signOut();
+      state = AsyncValue.data(AuthState.initial());
     } catch (e) {
       state = AsyncValue.data(AuthState.error(e.toString()));
     }
@@ -178,6 +202,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
       await _repository.resetPassword(email: email);
       state = AsyncValue.data(AuthState.initial());
     } on AuthException catch (e) {
+      if (_handleAuthException(e)) return;
       state = AsyncValue.data(AuthState.error(e.message));
     } catch (e) {
       state = AsyncValue.data(AuthState.error(e.toString()));
