@@ -1,7 +1,9 @@
-/// Mimo — Registration screen.
-/// Complete sign-up experience with validation and Supabase Auth.
+/// Mimo — Register screen (koyu tema).
+/// E-posta/şifre ile Supabase Auth kaydı.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mimo/core/components/initial_avatar.dart';
+import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
@@ -73,9 +75,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Color _strengthColor(double strength) {
-    if (strength < 0.4) return Colors.redAccent;
-    if (strength < 0.7) return Colors.orange;
-    return Colors.green;
+    if (strength < 0.4) return AppColors.danger;
+    if (strength < 0.7) return const Color(0xFFF59E0B);
+    return AppColors.primary;
   }
 
   Future<void> _signUp() async {
@@ -102,7 +104,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(errorMsg),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -122,50 +124,38 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final isLoading = authAsync.isLoading;
 
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppDimens.spacingL),
+            padding: const EdgeInsets.all(AppDimens.pagePadding),
             child: Form(
               key: _formKey,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryPink,
-                      borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'M',
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.darkText,
-                        ),
-                      ),
-                    ),
+                  const InitialAvatar(
+                    name: 'Mimo',
+                    size: 64,
                   ),
                   const SizedBox(height: AppDimens.spacingL),
-                  Text(
-                    'Create my account',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          color: AppColors.darkText,
-                          fontWeight: FontWeight.w800,
-                        ),
+                  const Text(
+                    'Hesap oluştur',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppDimens.spacingS),
                   Text(
-                    'Join Mimo and start sharing little notes.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.darkText.withValues(alpha: 0.7),
-                        ),
+                    'Mimo\'ya katılın ve not paylaşmaya başlayın.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppDimens.spacingXxl),
@@ -204,6 +194,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: AppDimens.spacingS),
 
                   // Strength indicator
                   if (_passwordController.text.isNotEmpty)
@@ -212,7 +203,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         const SizedBox(height: AppDimens.spacingXs),
                         LinearProgressIndicator(
                           value: _passwordStrength(_passwordController.text),
-                          backgroundColor: AppColors.dividerColor,
+                          backgroundColor: AppColors.divider,
                           color: _strengthColor(
                             _passwordStrength(_passwordController.text),
                           ),
@@ -248,34 +239,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                   // Submit
                   SizedBox(
-                    height: 56,
-                    child: ElevatedButton(
-                      onPressed: isLoading ? null : _signUp,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryPink,
-                        foregroundColor: AppColors.darkText,
-                        disabledBackgroundColor: AppColors.dividerColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            AppDimens.radiusXLarge,
-                          ),
-                        ),
-                      ),
-                      child: isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Text(
-                              'Create my account',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                    height: AppDimens.buttonHeight,
+                    child: PillButton(
+                      text: 'Hesap oluştur',
+                      variant: PillButtonVariant.primary,
+                      onPressed: () { _signUp(); },
+                      enabled: !isLoading,
                     ),
                   ),
                   const SizedBox(height: AppDimens.spacingL),
@@ -284,12 +253,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text('Already have an account? '),
+                      Text(
+                        'Zaten hesabınız var mı? ',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
                       TextButton(
                         onPressed: isLoading
                             ? null
                             : () => context.go('/login'),
-                        child: const Text('Log in'),
+                        child: const Text(
+                          'Giriş yap',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -298,10 +280,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
                   // Terms
                   Text(
-                    'By creating an account you agree to our Terms of Service and Privacy Policy.',
+                    'Hesap oluşturarak Hizmet Şartları ve Gizlilik Politikası\'nı kabul etmiş olursunuz.',
                     style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.darkText.withValues(alpha: 0.5),
+                      color: AppColors.textSecondary.withValues(alpha: 0.6),
                     ),
                     textAlign: TextAlign.center,
                   ),

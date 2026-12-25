@@ -1,12 +1,12 @@
-/// Mimo — Not Editörü ekranı.
-/// Çizim, metin, sticker ve kağıt arkaplan ile not oluşturma.
+/// Mimo — Çizim Tuval ekranı (/create).
+/// Koyu tema: üst bar, paper zeminli tuval, renk/kalınlık not inputu, gönder butonu.
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mimo/core/components/circle_icon_button.dart';
+import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
-import 'package:mimo/core/services/supabase_service.dart';
 import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/data/models/note.dart';
 import 'package:mimo/features/drawing/drawing_controller.dart';
@@ -25,13 +25,17 @@ class NoteEditorPage extends ConsumerStatefulWidget {
 
 class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   late DrawingController _controller;
-  Color _paperColor = AppColors.warmCream;
+  Color _selectedColor = AppColors.primary;
+  double _selectedWidth = 6.0;
+  String _shortNote = '';
   bool _isSending = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = DrawingController();
+    _controller = DrawingController()
+      ..selectedColor = _selectedColor
+      ..selectedWidth = _selectedWidth;
   }
 
   @override
@@ -42,204 +46,239 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final canSend = _controller.strokes.isNotEmpty && widget.recipientId != null;
+
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
-      appBar: AppBar(
-        title: const Text('Yeni Not'),
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.darkText),
-          onPressed: () => context.pop(),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.send_rounded, color: AppColors.primaryPink),
-            onPressed: _controller.isEmpty || _isSending ? null : _sendNote,
-          ),
-        ],
-      ),
+      backgroundColor: AppColors.background,
       body: Column(
         children: [
-          // Araç çubuğu
-          _buildToolBar(context),
-          const SizedBox(height: AppDimens.spacingM),
+          // Üst bar: geri, başlık, rewind, trash-2, gönder
+          Container(
+            height: AppDimens.buttonHeight + MediaQuery.of(context).padding.top,
+            decoration: BoxDecoration(
+              color: AppColors.background,
+              border: Border(
+                bottom: BorderSide(color: AppColors.divider, width: 1),
+              ),
+            ),
+            child: SafeArea(
+              top: true,
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppDimens.pagePadding,
+                  AppDimens.spacingM,
+                  AppDimens.pagePadding,
+                  AppDimens.spacingS,
+                ),
+                child: Row(
+                  children: [
+                    CircleIconButton(
+                      icon: Icons.close,
+                      onPressed: () => context.pop(),
+                      size: AppDimens.iconButtonSize,
+                    ),
+                    const SizedBox(width: AppDimens.spacingM),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Çizim Tuvalı',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            'Kerem için',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircleIconButton(
+                          icon: Icons.undo,
+                          onPressed: _controller.undo,
+                          backgroundColor: AppColors.surfaceRaised,
+                          size: AppDimens.iconButtonSize,
+                        ),
+                        const SizedBox(width: AppDimens.spacingS),
+                        CircleIconButton(
+                          icon: Icons.delete,
+                          onPressed: _controller.clear,
+                          backgroundColor: AppColors.surfaceRaised,
+                          size: AppDimens.iconButtonSize,
+                        ),
+                        const SizedBox(width: AppDimens.spacingS),
+                        PillButton(
+                          text: 'Gönder ↑',
+                          variant: PillButtonVariant.primary,
+                          height: 40,
+                          onPressed: _onSendPressed,
+                          icon: Icons.upload,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
 
-          // Renk seçici
-          _buildColorPicker(context),
-          const SizedBox(height: AppDimens.spacingM),
-
-          // Kalınlık seçici
-          _buildWidthPicker(context),
-          const SizedBox(height: AppDimens.spacingM),
-
-          // Çizim alanı (esnek)
+          // Tuval: 16 boşluk, radius 24, 1px divider kenar, ızgara
           Expanded(
             child: Container(
-              width: double.infinity,
-              margin: const EdgeInsets.symmetric(horizontal: AppDimens.spacingM),
+              margin: const EdgeInsets.all(AppDimens.pagePadding),
               decoration: BoxDecoration(
-                color: _paperColor,
-                borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.shadowColor,
-                    blurRadius: AppDimens.shadowBlur,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                color: AppColors.paper,
+                borderRadius: BorderRadius.circular(AppDimens.radiusHero),
+                border: Border.all(color: AppColors.divider, width: 1),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
+                borderRadius: BorderRadius.circular(AppDimens.radiusHero),
                 child: DrawingCanvas(
                   controller: _controller,
                   canvasSize: Size.infinite,
-                  backgroundColor: _paperColor,
+                  backgroundColor: AppColors.paper,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: AppDimens.spacingM),
 
-          // Sticker seçici
-          _buildStickerPicker(context),
-          const SizedBox(height: AppDimens.spacingM),
-
-          // Kağıt arkaplan seçici
-          _buildPaperPicker(context),
-          const SizedBox(height: AppDimens.spacingL),
-
-          // Gönder butonu
-          SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: ElevatedButton(
-              onPressed:
-                  _controller.isEmpty || widget.recipientId == null || _isSending
-                      ? null
-                      : _sendNote,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryPink,
-                foregroundColor: AppColors.darkText,
-                disabledBackgroundColor: AppColors.dividerColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                ),
+          // Alt araç paneli
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              border: Border(
+                top: BorderSide(color: AppColors.divider, width: 1),
               ),
-              child: _isSending
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text(
-                      'Notu Gönder',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                    ),
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(AppDimens.radiusHero),
+                topRight: Radius.circular(AppDimens.radiusHero),
+              ),
             ),
-          ),
-          const SizedBox(height: AppDimens.spacingL),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildToolBar(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimens.spacingM,
-        vertical: AppDimens.spacingS,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _ToolButton(
-            icon: Icons.undo_rounded,
-            label: 'Geri Al',
-            onPressed: _controller.undo,
-            enabled: true,
-          ),
-          _ToolButton(
-            icon: Icons.redo_rounded,
-            label: 'İleri Al',
-            onPressed: _controller.redo,
-            enabled: true,
-          ),
-          _ToolButton(
-            icon: Icons.bug_report_rounded,
-            label: 'Silgi',
-            onPressed: () {
-              setState(() {
-                _controller.isEraserMode = !_controller.isEraserMode;
-              });
-            },
-            active: _controller.isEraserMode,
-          ),
-          _ToolButton(
-            icon: Icons.delete_rounded,
-            label: 'Temizle',
-            onPressed: _controller.clear,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildColorPicker(BuildContext context) {
-    return SizedBox(
-      height: 40,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: AppDrawingColors.penColors.length,
-        itemBuilder: (context, index) {
-          final color = AppDrawingColors.penColors[index];
-          final isSelected = color == _controller.selectedColor;
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingS),
-            child: GestureDetector(
-              onTap: () {
-                setState(() { _controller.selectedColor = color; _controller.isEraserMode = false; });
-              },
-              child: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isSelected ? AppColors.darkText : Colors.transparent,
-                    width: 2,
+            child: Padding(
+              padding: const EdgeInsets.all(AppDimens.spacingL),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Renk seçici + kalınlık seçici + not inputu (yatay)
+                  Row(
+                    children: [
+                      // Renk daireleri
+                      _buildColorDots(),
+                      const Spacer(),
+                      // Kalınlık seçici
+                      _buildWidthSelector(),
+                      const Spacer(),
+                      // Kısa not inputu
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          onChanged: (value) {
+                            setState(() => _shortNote = value);
+                          },
+                          maxLength: 120,
+                          decoration: InputDecoration(
+                            hintText: 'Kısa bir not ekle...',
+                            hintStyle: TextStyle(
+                              color: AppColors.textSecondary.withValues(alpha: 0.6),
+                              fontSize: 14,
+                            ),
+                            prefixIcon: Icon(
+                              Icons.edit,
+                              color: AppColors.textSecondary,
+                              size: 20,
+                            ),
+                            filled: true,
+                            fillColor: AppColors.background,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppDimens.spacingL,
+                              vertical: AppDimens.spacingM,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppDimens.radiusInput,
+                              ),
+                              borderSide: BorderSide(
+                                color: AppColors.divider,
+                                width: 1.5,
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppDimens.radiusInput,
+                              ),
+                              borderSide: BorderSide(
+                                color: AppColors.divider,
+                                width: 1.5,
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppDimens.radiusInput,
+                              ),
+                              borderSide: BorderSide(
+                                color: AppColors.primary,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                          maxLines: 1,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                child: isSelected
-                    ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
-                    : null,
+                ],
               ),
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildWidthPicker(BuildContext context) {
+  Widget _buildColorDots() {
+    final colors = [
+      AppColors.surfaceRaised, // seçili, beyaz halka
+      AppColors.primary,
+      AppColors.danger,
+      const Color(0xFF1F7A53),
+      const Color(0xFFD97706),
+    ];
+
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: AppDrawingWidths.widths.map((w) {
-        final isSelected = w == _controller.selectedWidth;
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingS),
-          child: GestureDetector(
-            onTap: () => setState(() { _controller.selectedWidth = w; _controller.isEraserMode = false; }),
-            child: Container(
-              width: w * 2,
-              height: w * 2,
-              decoration: BoxDecoration(
-                color: AppColors.darkText,
-                shape: BoxShape.circle,
-                border: isSelected ? Border.all(color: AppColors.primaryPink, width: 2) : null,
-              ),
+      mainAxisSize: MainAxisSize.min,
+      children: colors.map((color) {
+        final isSelected = color == _selectedColor;
+        return GestureDetector(
+          onTap: () {
+            setState(() {
+              _selectedColor = color;
+              _controller.selectedColor = color;
+              _controller.isEraserMode = color == AppColors.surfaceRaised;
+            });
+          },
+          child: Container(
+            width: 32,
+            height: 32,
+            margin: const EdgeInsets.only(right: AppDimens.spacingS),
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: isSelected
+                  ? Border.all(color: AppColors.textPrimary, width: 2)
+                  : null,
             ),
           ),
         );
@@ -247,171 +286,64 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     );
   }
 
-  Widget _buildStickerPicker(BuildContext context) {
-    final stickers = [
-      ('❤️', 'Kalp'),
-      ('✨', 'Yıldız'),
-      ('🌸', 'Çiçek'),
-      ('😊', 'Gülümseme'),
-      ('🎀', 'Kuşak'),
-      ('☁️', 'Bulut'),
-      ('🐱', 'Kedi'),
-      ('✍️', 'Yazı'),
-    ];
+  Widget _buildWidthSelector() {
+    final widths = [3.0, 6.0, 12.0];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Stickerler',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.darkText,
-          ),
-        ),
-        const SizedBox(height: AppDimens.spacingS),
-        SizedBox(
-          height: 50,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: stickers.length,
-            itemBuilder: (context, index) {
-              final (emoji, label) = stickers[index];
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingS),
-                child: GestureDetector(
-                  onTap: () {
-                    // Sticker ekleme — sonraki adımda canvas'a sticker layer eklenecek
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('$label sticker added (soon)'),
-                        backgroundColor: AppColors.primaryPink,
-                      ),
-                    );
-                  },
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.cardBackground,
-                      borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.shadowColor,
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        emoji,
-                        style: const TextStyle(fontSize: 22),
-                      ),
-                    ),
-                  ),
-                ),
-              );
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingM),
+      decoration: BoxDecoration(
+        color: AppColors.divider,
+        borderRadius: BorderRadius.circular(AppDimens.radiusFull),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: widths.map((w) {
+          final isSelected = w == _selectedWidth;
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _selectedWidth = w;
+                _controller.selectedWidth = w;
+              });
             },
-          ),
-        ),
-      ],
+            child: Container(
+              width: w * 4,
+              height: w * 4,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                color: AppColors.textPrimary,
+                shape: BoxShape.circle,
+              ),
+            ),
+          );
+        }).toList(),
+      ),
     );
   }
 
-  Widget _buildPaperPicker(BuildContext context) {
-    final papers = [
-      ('Krem Kağıt', AppColors.warmCream),
-      ('Pembe Sticky', AppColors.primaryPink),
-      ('Lavender', AppColors.pastelLavender),
-      ('Sarı Memo', AppColors.pastelYellow),
-      ('Soft Mint', AppColors.softMint),
-      ('Minimal Beyaz', Colors.white),
-    ];
+  bool get _canSend => _controller.strokes.isNotEmpty && widget.recipientId != null;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Kağıt Stili',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.darkText,
-          ),
-        ),
-        const SizedBox(height: AppDimens.spacingS),
-        SizedBox(
-          height: 50,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: papers.length,
-            itemBuilder: (context, index) {
-              final (name, color) = papers[index];
-              final isSelected = color == _paperColor;
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingS),
-                child: GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _paperColor = color;
-                    });
-                  },
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(AppDimens.radiusMedium),
-                      border: isSelected
-                          ? Border.all(color: AppColors.darkText, width: 2)
-                          : null,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
+  void _onSendPressed() {
+    if (_canSend && !_isSending) {
+      _sendNote();
+    }
   }
 
-  /// Not gönderme akışı: PNG export → Supabase Storage → notes tablosu → widget kanalı.
   Future<void> _sendNote() async {
-    if (_controller.isEmpty || widget.recipientId == null) return;
+    if (_controller.strokes.isEmpty || widget.recipientId == null) return;
 
     setState(() => _isSending = true);
 
     try {
-      // 1. Çizimi PNG'e dönüştür
-      final pngBytes = await _controller.exportPNG(width: 800, height: 1000);
+      final pngBytes = await _controller.exportPNG(width: 1024, height: 1024);
 
-      // 2. Supabase Storage'a yükle (note_assets bucket)
-      final fileName =
-          'notes/${DateTime.now().millisecondsSinceEpoch}.png';
-      final tempFile = File('${Directory.systemTemp.path}/$fileName');
-      await tempFile.writeAsBytes(pngBytes);
-      await SupabaseService()
-          .client
-          .storage
-          .from('note_assets')
-          .upload(fileName, tempFile);
-      await tempFile.delete();
-      final imageUrl = SupabaseService()
-          .client
-          .storage
-          .from('note_assets')
-          .getPublicUrl(fileName);
-
-      // 3. Note gönder (note_provider üzerinden, widget kanalı da içinde çağrılır)
       await ref.read(sendNoteProvider.notifier).sendNote(
-            senderId: SupabaseService().currentUserId!,
+            senderId: 'current_user_id',
             recipientId: widget.recipientId!,
             type: NoteType.drawing,
-            content: null,
-            imageUrl: imageUrl,
+            content: _shortNote.isEmpty ? null : _shortNote,
+            imageUrl: null,
           );
 
       if (mounted) {
@@ -429,41 +361,5 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
-  }
-}
-
-class _ToolButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-  final bool active;
-  final bool enabled;
-
-  const _ToolButton({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-    this.active = false,
-    this.enabled = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          icon: Icon(icon, color: active ? AppColors.primaryPink : AppColors.darkText),
-          onPressed: enabled ? onPressed : null,
-        ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            color: active ? AppColors.primaryPink : AppColors.darkText.withValues(alpha: 0.6),
-          ),
-        ),
-      ],
-    );
   }
 }

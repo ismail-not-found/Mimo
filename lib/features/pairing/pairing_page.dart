@@ -1,8 +1,10 @@
-/// Mimo — Eşleştirme ekranı.
+/// Mimo — Eşleştirme ekranı (koyu tema).
 /// Davet kodu oluşturma, davet kabul etme ve bağlantı yönetimi.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mimo/core/components/circle_icon_button.dart';
+import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/features/pairing/pairing_provider.dart';
@@ -16,7 +18,7 @@ class PairingPage extends ConsumerWidget {
     final pendingInvitations = ref.watch(pendingInvitationsProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Eşleştirme'),
         centerTitle: true,
@@ -24,7 +26,7 @@ class PairingPage extends ConsumerWidget {
         backgroundColor: Colors.transparent,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppDimens.spacingL),
+        padding: const EdgeInsets.all(AppDimens.pagePadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -33,22 +35,27 @@ class PairingPage extends ConsumerWidget {
             const SizedBox(height: AppDimens.spacingS),
             const Text(
               'Mimo’da bağlantı kurmak için bir davet kodu oluşturun ve arkadaşınızla paylaşın.',
-              style: TextStyle(color: AppColors.darkText, height: 1.5),
+              style: TextStyle(color: AppColors.textSecondary, height: 1.5),
             ),
             const SizedBox(height: AppDimens.spacingL),
 
             // Davet kodu oluşturma kartı
-            PaperCard(
+            Container(
               padding: const EdgeInsets.all(AppDimens.spacingL),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppDimens.radiusCard),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Icon(
-                        CardIcons.codeRounded,
-                        size: 18,
-                        color: AppColors.primaryPink,
+                      CircleIconButton(
+                        icon: Icons.code,
+                        onPressed: () {},
+                        size: 32,
+                        backgroundColor: AppColors.surfaceRaised,
                       ),
                       const SizedBox(width: AppDimens.spacingS),
                       Text(
@@ -62,19 +69,20 @@ class PairingPage extends ConsumerWidget {
                   const SizedBox(height: AppDimens.spacingM),
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton(
+                    child: PillButton(
+                      text: 'Davet Kodu Oluştur',
+                      variant: PillButtonVariant.primary,
                       onPressed: pairingState.isLoading
-                          ? null
-                          : () {
-                              ref
-                                  .read(pairingNotifierProvider.notifier)
-                                  .createInvitation(
-                                    inviterId: 'current-user-id',
-                                    code: 'MIMO-${DateTime.now().millisecondsSinceEpoch % 1000000}',
-                                    expiresAt: DateTime.now().add(const Duration(days: 7)),
-                                  );
-                            },
-                      child: const Text('Davet Kodu Oluştur'),
+      ? null
+      : () {
+          ref
+              .read(pairingNotifierProvider.notifier)
+              .createInvitation(
+                inviterId: 'current-user-id',
+                code: 'MIMO-${DateTime.now().millisecondsSinceEpoch % 1000000}',
+                expiresAt: DateTime.now().add(const Duration(days: 7)),
+              );
+        },
                     ),
                   ),
                 ],
@@ -87,11 +95,15 @@ class PairingPage extends ConsumerWidget {
             const SizedBox(height: AppDimens.spacingS),
             const Text(
               'Arkadaşınızdan gelen davet kodunu buraya girerek bağlantıyı kabul edin.',
-              style: TextStyle(color: AppColors.darkText, height: 1.5),
+              style: TextStyle(color: AppColors.textSecondary, height: 1.5),
             ),
             const SizedBox(height: AppDimens.spacingM),
-            PaperCard(
+            Container(
               padding: const EdgeInsets.all(AppDimens.spacingL),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppDimens.radiusCard),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -105,9 +117,10 @@ class PairingPage extends ConsumerWidget {
                   const SizedBox(height: AppDimens.spacingM),
                   SizedBox(
                     width: double.infinity,
-                    child: OutlinedButton(
+                    child: PillButton(
+                      text: 'Daveti Kabul Et',
+                      variant: PillButtonVariant.surface,
                       onPressed: () {},
-                      child: const Text('Daveti Kabul Et'),
                     ),
                   ),
                 ],
@@ -132,12 +145,12 @@ class PairingPage extends ConsumerWidget {
                       leading: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: AppColors.pastelYellow.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(AppDimens.radiusMedium),
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(AppDimens.radiusCard),
                         ),
                         child: const Icon(
                           Icons.card_giftcard_rounded,
-                          color: AppColors.darkText,
+                          color: AppColors.primary,
                           size: 24,
                         ),
                       ),
@@ -179,13 +192,10 @@ class PairingPage extends ConsumerWidget {
             // Bağlantıyı kes
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton(
+              child: PillButton(
+                text: AppStrings.disconnect,
+                variant: PillButtonVariant.danger,
                 onPressed: () {},
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.accentPink,
-                  side: BorderSide(color: AppColors.accentPink, width: 1.5),
-                ),
-                child: const Text(AppStrings.disconnect),
               ),
             ),
           ],
@@ -205,7 +215,7 @@ class _SectionTitle extends StatelessWidget {
       text,
       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w700,
-            color: AppColors.darkText,
+            color: AppColors.textPrimary,
           ),
     );
   }
@@ -238,12 +248,12 @@ class _EmptyState extends StatelessWidget {
     return Center(
       child: Column(
         children: [
-          Icon(icon, size: 48, color: AppColors.darkText.withValues(alpha: 0.3)),
+          Icon(icon, size: 48, color: AppColors.textSecondary.withValues(alpha: 0.3)),
           const SizedBox(height: AppDimens.spacingM),
           Text(
             text,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.darkText.withValues(alpha: 0.5),
+                  color: AppColors.textSecondary.withValues(alpha: 0.5),
                 ),
             textAlign: TextAlign.center,
           ),

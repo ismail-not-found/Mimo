@@ -1,8 +1,9 @@
-/// Mimo — Invitation confirmation screen.
-/// Validates an invitation code via deep link and lets the user confirm
-/// the connection before creating the relationship.
+/// Mimo — Invitation confirmation screen (koyu tema).
+/// Davet kodu doğrulama ve bağlantı onayı.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mimo/core/components/initial_avatar.dart';
+import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/data/models/invitation.dart';
@@ -16,7 +17,8 @@ class InvitationConfirmScreen extends ConsumerStatefulWidget {
   const InvitationConfirmScreen({super.key});
 
   @override
-  ConsumerState<InvitationConfirmScreen> createState() => _InvitationConfirmScreenState();
+  ConsumerState<InvitationConfirmScreen> createState() =>
+      _InvitationConfirmScreenState();
 }
 
 class _InvitationConfirmScreenState extends ConsumerState<InvitationConfirmScreen> {
@@ -56,16 +58,15 @@ class _InvitationConfirmScreenState extends ConsumerState<InvitationConfirmScree
 
   Future<void> _accept() async {
     if (_invitation == null) return;
-
     final userId = ref.read(authNotifierProvider.notifier).currentUserId;
     if (userId == null) return;
 
     setState(() => _loading = true);
 
     await ref.read(invitationNotifierProvider.notifier).acceptInvitation(
-      invitationId: _invitation!.id,
-      inviteeId: userId,
-    );
+          invitationId: _invitation!.id,
+          inviteeId: userId,
+        );
 
     if (!mounted) return;
     final state = ref.read(invitationNotifierProvider);
@@ -80,28 +81,18 @@ class _InvitationConfirmScreenState extends ConsumerState<InvitationConfirmScree
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppDimens.spacingL),
+            padding: const EdgeInsets.all(AppDimens.pagePadding),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryPink,
-                    borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'M',
-                      style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.darkText),
-                    ),
-                  ),
+                const InitialAvatar(
+                  name: 'Mimo',
+                  size: 64,
                 ),
                 const SizedBox(height: AppDimens.spacingL),
                 if (_loading)
@@ -131,32 +122,30 @@ class _ErrorState extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+        const Icon(Icons.error_outline, color: AppColors.danger, size: 48),
         const SizedBox(height: AppDimens.spacingM),
         Text(
           'Oops!',
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.darkText),
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+          ),
         ),
         const SizedBox(height: AppDimens.spacingS),
         Text(
           message,
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.darkText.withValues(alpha: 0.7)),
+          style: TextStyle(color: AppColors.textSecondary.withValues(alpha: 0.7)),
         ),
         const SizedBox(height: AppDimens.spacingL),
         SizedBox(
           width: double.infinity,
-          height: 56,
-          child: ElevatedButton(
+          height: AppDimens.buttonHeight,
+          child: PillButton(
+            text: 'Geri dön',
+            variant: PillButtonVariant.surface,
             onPressed: () => context.go('/connect-friend'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryPink,
-              foregroundColor: AppColors.darkText,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-              ),
-            ),
-            child: const Text('Geri dön', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
         ),
       ],
@@ -174,10 +163,14 @@ class _InvitationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppDimens.radiusCard),
         boxShadow: [
-          BoxShadow(color: AppColors.shadowColor, blurRadius: AppDimens.shadowBlur, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: AppColors.shadowColor,
+            blurRadius: AppDimens.shadowBlur,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: Column(
@@ -198,31 +191,37 @@ class _InvitationCard extends StatelessWidget {
                 const SizedBox(height: AppDimens.spacingS),
                 const Text(
                   'Davet almak istiyor musunuz?',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.darkText),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: AppDimens.spacingS),
                 Text(
                   'Bu daveti kabul ederek ilişkiliğin etkinleştirilecek.',
-                  style: TextStyle(fontSize: 14, color: AppColors.darkText.withValues(alpha: 0.7)),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textSecondary.withValues(alpha: 0.7),
+                  ),
                 ),
                 const SizedBox(height: AppDimens.spacingL),
                 const Text(
                   'Davet sahibi',
-                  style: TextStyle(fontSize: 12, color: AppColors.darkText, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: AppDimens.spacingS),
                 Row(
                   children: [
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundColor: AppColors.primaryPink,
-                      child: const Text('👤', style: TextStyle(fontSize: 20)),
+                    InitialAvatar(
+                      name: 'Arkadaşınız',
+                      size: 40,
                     ),
                     const SizedBox(width: AppDimens.spacingM),
                     const Expanded(
                       child: Text(
                         'Arkadaşınız',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.darkText),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -231,17 +230,11 @@ class _InvitationCard extends StatelessWidget {
                 const SizedBox(height: AppDimens.spacingL),
                 SizedBox(
                   width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton(
+                  height: AppDimens.buttonHeight,
+                  child: PillButton(
+                    text: 'Daveti kabul et',
+                    variant: PillButtonVariant.primary,
                     onPressed: onAccept,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryPink,
-                      foregroundColor: AppColors.darkText,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                      ),
-                    ),
-                    child: const Text('Daveti kabul et', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ],

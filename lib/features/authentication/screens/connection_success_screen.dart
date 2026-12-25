@@ -1,6 +1,7 @@
-/// Mimo — Connection success screen.
-/// Delightful screen shown after a successful friend connection.
+/// Mimo — Connection success screen (koyu tema).
+/// Başarılı arkadaş bağlantısı sonrası gösterilen ekran.
 import 'package:flutter/material.dart';
+import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/core/theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
@@ -11,7 +12,7 @@ class ConnectionSuccessScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: Column(
@@ -32,20 +33,22 @@ class ConnectionSuccessScreen extends StatelessWidget {
               const SizedBox(height: AppDimens.spacingL),
               // Heading
               Text(
-                'You\'re connected!',
-                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      color: AppColors.darkText,
-                      fontWeight: FontWeight.w800,
-                    ),
+                'Bağlantı kuruldu!',
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppDimens.spacingS),
               // Subtitle
               Text(
-                'Your little world together starts here.',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.darkText.withValues(alpha: 0.7),
-                    ),
+                'İkinize özel küçük notlar için hazırsınız.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppDimens.spacingXxl),
@@ -54,8 +57,8 @@ class ConnectionSuccessScreen extends StatelessWidget {
                 width: 200,
                 height: 160,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryPink,
-                  borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(AppDimens.radiusCard),
                   boxShadow: [
                     BoxShadow(
                       color: AppColors.shadowColor,
@@ -75,20 +78,11 @@ class ConnectionSuccessScreen extends StatelessWidget {
               // Button
               SizedBox(
                 width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
+                height: AppDimens.buttonHeight,
+                child: PillButton(
+                  text: 'İlk notu bırak',
+                  variant: PillButtonVariant.primary,
                   onPressed: () => context.go('/home'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryPink,
-                    foregroundColor: AppColors.darkText,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                    ),
-                  ),
-                  child: const Text(
-                    'Let\'s leave a note!',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
                 ),
               ),
               const SizedBox(height: 40),
@@ -110,7 +104,7 @@ class _AvatarBubble extends StatelessWidget {
       width: 64,
       height: 64,
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: AppColors.surfaceRaised,
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(

@@ -1,8 +1,11 @@
-/// Mimo — Drawing controller.
+/// Mimo — Drawing controller (koyu tema, normalize koordinatlar).
 /// Stroke yönetimi, undo/redo, temizleme ve PNG export.
+/// Noktaları 0–1 aralığında normalize saklar, böylece klavye açılıp tuval
+/// küçülünce çizim bozulmaz.
 import 'dart:typed_data';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/features/drawing/drawing_models.dart';
 
 class DrawingController extends ChangeNotifier {
@@ -12,22 +15,23 @@ class DrawingController extends ChangeNotifier {
 
   DrawingStroke? _currentStroke;
 
-  /// Mevcut çizim çizgilerinin listesidir.
+  /// Mevcut çizim çizgilerinin listesi.
   List<DrawingStroke> get strokes => List.unmodifiable(_strokes);
 
   /// Çizim boş mu?
   bool get isEmpty => _strokes.isEmpty;
 
   /// Seçili kalem rengi.
-  Color selectedColor = AppDrawingColors.defaultPenColor;
+  Color selectedColor = AppColors.primary;
 
   /// Seçili kalınlık.
-  double selectedWidth = 3.0;
+  double selectedWidth = 6.0;
 
   /// Silgi modu açık mı?
   bool isEraserMode = false;
 
   /// Yeni bir stroke başlatır.
+  /// [offset] 0–1 aralığında normalize edilmiş koordinat.
   void startStroke(Offset offset, double pressure) {
     _redoStack.clear();
 
@@ -35,18 +39,22 @@ class DrawingController extends ChangeNotifier {
       points: [
         DrawingPoint(offset: offset, pressure: pressure),
       ],
-      color: isEraserMode ? AppDrawingColors.eraserColor : selectedColor,
+      color: isEraserMode ? AppColors.surfaceRaised : selectedColor,
       strokeWidth: selectedWidth,
       isEraser: isEraserMode,
     );
   }
 
   /// Mevcut stroke'a nokta ekler.
+  /// [offset] 0–1 aralığında normalize edilmiş koordinat.
   void addPoint(Offset offset, double pressure) {
     if (_currentStroke == null) return;
 
     _currentStroke = DrawingStroke(
-      points: [..._currentStroke!.points, DrawingPoint(offset: offset, pressure: pressure)],
+      points: [
+        ..._currentStroke!.points,
+        DrawingPoint(offset: offset, pressure: pressure),
+      ],
       color: _currentStroke!.color,
       strokeWidth: _currentStroke!.strokeWidth,
       isEraser: _currentStroke!.isEraser,
@@ -101,9 +109,11 @@ class DrawingController extends ChangeNotifier {
   }
 
   /// Şeffaf PNG export eder (strokes ile boyanmış, arkaplan şeffaf).
+  /// [width] ve [height] piksel cinsinden çıktı boyutu (ör. 1024×1024).
   Future<Uint8List> exportPNG({required int width, required int height}) async {
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
+
     for (final stroke in strokes) {
       final paint = Paint()
         ..color = stroke.color
@@ -111,10 +121,21 @@ class DrawingController extends ChangeNotifier {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..blendMode = stroke.isEraser ? BlendMode.clear : BlendMode.srcOver;
+
       for (int i = 0; i < stroke.points.length - 1; i++) {
-        canvas.drawLine(stroke.points[i].offset, stroke.points[i + 1].offset, paint);
+        // Normalize koordinatları piksele çevir
+        final p1 = Offset(
+          stroke.points[i].offset.dx * width,
+          stroke.points[i].offset.dy * height,
+        );
+        final p2 = Offset(
+          stroke.points[i + 1].offset.dx * width,
+          stroke.points[i + 1].offset.dy * height,
+        );
+        canvas.drawLine(p1, p2, paint);
       }
     }
+
     final picture = recorder.endRecording();
     final rendered = await picture.toImage(width, height);
     final byteData = await rendered.toByteData(format: ImageByteFormat.png);

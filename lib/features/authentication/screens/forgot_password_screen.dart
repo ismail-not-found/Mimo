@@ -1,7 +1,9 @@
-/// Mimo — Forgot password screen.
-/// Minimal password recovery screen using Supabase Auth.
+/// Mimo — Forgot password screen (koyu tema).
+/// Şifre sıfırlama ekranı, Supabase Auth ile.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mimo/core/components/initial_avatar.dart';
+import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
@@ -11,7 +13,8 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  ConsumerState<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
@@ -42,7 +45,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(state.value?.error ?? 'Bir hata oluştu'),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.danger,
           ),
         );
       } else {
@@ -56,42 +59,37 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final isLoading = ref.watch(authNotifierProvider).isLoading;
 
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppDimens.spacingL),
+            padding: const EdgeInsets.all(AppDimens.pagePadding),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryPink,
-                    borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                  ),
-                  child: const Center(
-                    child: Text('M', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: AppColors.darkText)),
-                  ),
+                const InitialAvatar(
+                  name: 'Mimo',
+                  size: 64,
                 ),
                 const SizedBox(height: AppDimens.spacingL),
                 if (!_resetLinkSent) ...[
-                  Text(
-                    'Forgot your password?',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          color: AppColors.darkText,
-                          fontWeight: FontWeight.w800,
-                        ),
+                  const Text(
+                    'Şifre sıfırlama',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppDimens.spacingS),
                   Text(
-                    'No worries. We\'ll help you get back to your little notes.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.darkText.withValues(alpha: 0.7),
-                        ),
+                    'Şifrenizi unuttuysanız e-posta adresinizi girin, sıfırlama bağlantısı gönderelim.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppDimens.spacingXxl),
@@ -112,27 +110,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                         ),
                         const SizedBox(height: AppDimens.spacingXxl),
                         SizedBox(
-                          height: 56,
-                          child: ElevatedButton(
-                            onPressed: isLoading ? null : _sendResetLink,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primaryPink,
-                              foregroundColor: AppColors.darkText,
-                              disabledBackgroundColor: AppColors.dividerColor,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                              ),
-                            ),
-                            child: isLoading
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : const Text(
-                                    'Send reset link',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                                  ),
+                          height: AppDimens.buttonHeight,
+                          child: PillButton(
+                            text: 'Sıfırlama bağlantısı gönder',
+                            variant: PillButtonVariant.primary,
+                            onPressed: () { _sendResetLink(); },
+                            enabled: !isLoading,
                           ),
                         ),
                       ],
@@ -142,49 +125,60 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text('Remember your password? '),
+                      Text(
+                        'Şifrenizi hatırladınız mı? ',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
                       TextButton(
-                        onPressed: isLoading ? null : () => context.go('/login'),
-                        child: const Text('Log in'),
+                        onPressed: isLoading
+                            ? null
+                            : () => context.go('/login'),
+                        child: const Text(
+                          'Giriş yap',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ] else ...[
-                  // Confirmation state — does not reveal whether email is registered
-                  const Icon(Icons.check_circle, color: Colors.green, size: 64),
+                  const Icon(
+                    Icons.check_circle,
+                    color: AppColors.primary,
+                    size: 64,
+                  ),
                   const SizedBox(height: AppDimens.spacingL),
-                  Text(
-                    'Reset link sent',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          color: AppColors.darkText,
-                          fontWeight: FontWeight.w800,
-                        ),
+                  const Text(
+                    'Sıfırlama bağlantısı gönderildi',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppDimens.spacingS),
                   Text(
-                    'If an account exists for this email, you will receive a password reset link shortly.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.darkText.withValues(alpha: 0.7),
-                        ),
+                    'Bu e-posta adresine kayıtlı bir hesap varsa, şifre sıfırlama bağlantısı gönderildi.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppDimens.spacingL),
                   SizedBox(
-                    height: 56,
-                    child: ElevatedButton(
+                    height: AppDimens.buttonHeight,
+                    child: PillButton(
+                      text: 'Giriş ekranına dön',
+                      variant: PillButtonVariant.primary,
                       onPressed: () => context.go('/login'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryPink,
-                        foregroundColor: AppColors.darkText,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                        ),
-                      ),
-                      child: const Text(
-                        'Back to login',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                      ),
                     ),
                   ),
                 ],

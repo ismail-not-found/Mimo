@@ -1,9 +1,12 @@
-import 'dart:typed_data';
-/// Mimo — Profile setup screen.
+/// Mimo — Profile setup screen (koyu tema).
 /// Nickname + avatar selection after registration.
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mimo/core/components/initial_avatar.dart';
+import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
+import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mimo/features/authentication/profile_notifier.dart';
@@ -48,7 +51,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     return null;
   }
 
-
   Future<void> _pickImage() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(
@@ -60,7 +62,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     if (picked == null) return;
     setState(() {
       _avatarFile = picked;
-      _selectedAvatar = null; // clear emoji selection
+      _selectedAvatar = null;
     });
   }
 
@@ -104,14 +106,13 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(state.error.toString()),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.danger,
           ),
         );
         setState(() => _isSubmitting = false);
         return;
       }
 
-      // Mark onboarding completed so splash can route to /home next time.
       await notifier.updateProfile(id: userId, onboardingCompleted: true);
 
       if (mounted) {
@@ -130,40 +131,26 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             : false;
 
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppDimens.spacingL),
+            padding: const EdgeInsets.all(AppDimens.pagePadding),
             child: Form(
               key: _formKey,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryPink,
-                      borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'M',
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.darkText,
-                        ),
-                      ),
-                    ),
+                  const InitialAvatar(
+                    name: 'Mimo',
+                    size: 64,
                   ),
                   const SizedBox(height: AppDimens.spacingL),
                   Text(
                     "Let's make it yours!",
                     style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          color: AppColors.darkText,
+                          color: AppColors.textPrimary,
                           fontWeight: FontWeight.w800,
                         ),
                     textAlign: TextAlign.center,
@@ -172,7 +159,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   Text(
                     'Set up your profile before connecting with someone special.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.darkText.withValues(alpha: 0.7),
+                          color: AppColors.textSecondary.withValues(alpha: 0.7),
                         ),
                     textAlign: TextAlign.center,
                   ),
@@ -196,7 +183,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.darkText,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: AppDimens.spacingM),
@@ -213,18 +200,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                             right: AppDimens.spacingS,
                           ),
                           child: GestureDetector(
-                            onTap: () =>
-                                setState(() => _selectedAvatar = emoji),
+                            onTap: () => setState(() => _selectedAvatar = emoji),
                             child: Container(
                               width: 64,
                               height: 64,
                               decoration: BoxDecoration(
-                                color: AppColors.cardBackground,
+                                color: AppColors.surfaceRaised,
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: isSelected
-                                      ? AppColors.primaryPink
-                                      : AppColors.dividerColor,
+                                      ? AppColors.primary
+                                      : AppColors.divider,
                                   width: 3,
                                 ),
                                 boxShadow: [
@@ -272,7 +258,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                                           label,
                                           style: TextStyle(
                                             fontSize: 10,
-                                            color: AppColors.darkText
+                                            color: AppColors.textSecondary
                                                 .withValues(alpha: 0.7),
                                           ),
                                         ),
@@ -290,27 +276,20 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   if (_avatarFile == null)
                     SizedBox(
                       width: double.infinity,
-                      height: 56,
-                      child: OutlinedButton.icon(
-                        onPressed: isLoading ? null : _pickImage,
-                        icon: const Icon(Icons.photo_camera_rounded),
-                        label: const Text('Upload a photo'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primaryPink,
-                          side: BorderSide(color: AppColors.primaryPink),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppDimens.radiusXLarge,
-                            ),
-                          ),
-                        ),
+                      height: AppDimens.buttonHeight,
+                      child: PillButton(
+                        text: 'Upload a photo',
+                        variant: PillButtonVariant.outline,
+                        onPressed: isLoading ? null : () { _pickImage(); },
                       ),
                     ),
                   if (_avatarFile != null)
                     SizedBox(
                       width: double.infinity,
-                      height: 56,
-                      child: OutlinedButton.icon(
+                      height: AppDimens.buttonHeight,
+                      child: PillButton(
+                        text: 'Remove photo',
+                        variant: PillButtonVariant.danger,
                         onPressed: isLoading
                             ? null
                             : () {
@@ -318,50 +297,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                                   _avatarFile = null;
                                 });
                               },
-                        icon: const Icon(Icons.remove_rounded),
-                        label: const Text('Remove photo'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.redAccent,
-                          side: BorderSide(color: Colors.redAccent),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppDimens.radiusXLarge,
-                            ),
-                          ),
-                        ),
                       ),
                     ),
                   const SizedBox(height: AppDimens.spacingL),
 
                   // Continue
                   SizedBox(
-                    height: 56,
-                    child: ElevatedButton(
-                      onPressed: (isLoading || _isSubmitting) ? null : _continue,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryPink,
-                        foregroundColor: AppColors.darkText,
-                        disabledBackgroundColor: AppColors.dividerColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppDimens.radiusXLarge),
-                        ),
-                      ),
-                      child: isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Text(
-                              'Continue',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                    height: AppDimens.buttonHeight,
+                    child: PillButton(
+                      text: 'Continue',
+                      variant: PillButtonVariant.primary,
+                      onPressed: (isLoading || _isSubmitting) ? null : () { _continue(); },
                     ),
                   ),
                 ],

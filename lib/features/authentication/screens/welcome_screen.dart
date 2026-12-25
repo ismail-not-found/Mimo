@@ -1,7 +1,9 @@
-/// Mimo — Welcome screen.
-/// First impression screen with sign-up / login entry points.
+/// Mimo — Welcome screen (koyu tema).
+/// İlk başlangıç ekranı, kayıt/giriş giriş noktaları.
 import 'package:flutter/material.dart';
+import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
+import 'package:mimo/core/theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -10,10 +12,10 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(AppDimens.spacingL),
+          padding: const EdgeInsets.all(AppDimens.pagePadding),
           child: Column(
             children: [
               const Spacer(flex: 2),
@@ -25,21 +27,23 @@ class WelcomeScreen extends StatelessWidget {
 
               // Heading
               Text(
-                'Little notes, big feelings.',
-                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      color: AppColors.darkText,
-                      fontWeight: FontWeight.w800,
-                    ),
+                'Küçük notlar, büyük duygular.',
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppDimens.spacingS),
 
               // Subtitle
               Text(
-                'Stay close to your favorite person, one little note at a time.',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.darkText.withValues(alpha: 0.7),
-                    ),
+                                'Sevdiğiniz kişiyle yakın durun, tek seferde küçük bir notla.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                ),
                 textAlign: TextAlign.center,
               ),
 
@@ -48,39 +52,21 @@ class WelcomeScreen extends StatelessWidget {
               // Buttons
               SizedBox(
                 width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
+                height: AppDimens.buttonHeight,
+                child: PillButton(
+                  text: 'Hesap oluştur',
+                  variant: PillButtonVariant.primary,
                   onPressed: () => context.go('/register'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryPink,
-                    foregroundColor: AppColors.darkText,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                    ),
-                  ),
-                  child: const Text(
-                    'Create an account',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
                 ),
               ),
               const SizedBox(height: AppDimens.spacingM),
               SizedBox(
                 width: double.infinity,
-                height: 56,
-                child: OutlinedButton(
+                height: AppDimens.buttonHeight,
+                child: PillButton(
+                  text: 'Zaten hesabım var',
+                  variant: PillButtonVariant.outline,
                   onPressed: () => context.go('/login'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.darkText,
-                    side: const BorderSide(color: AppColors.dividerColor),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                    ),
-                  ),
-                  child: const Text(
-                    'I already have an account',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
                 ),
               ),
 
@@ -88,10 +74,10 @@ class WelcomeScreen extends StatelessWidget {
 
               // Privacy message
               Text(
-                'Your little corner, just for two.',
+                'Sadece ikinize özel küçük bir köşeniz.',
                 style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.darkText.withValues(alpha: 0.5),
+                  color: AppColors.textSecondary.withValues(alpha: 0.6),
                   fontStyle: FontStyle.italic,
                 ),
                 textAlign: TextAlign.center,
@@ -165,7 +151,7 @@ class _CharacterBubble extends StatelessWidget {
           width: 72,
           height: 72,
           decoration: BoxDecoration(
-            color: AppColors.cardBackground,
+            color: AppColors.surfaceRaised,
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
@@ -181,8 +167,8 @@ class _CharacterBubble extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(AppDimens.spacingS),
           decoration: BoxDecoration(
-            color: AppColors.primaryPink,
-            borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(AppDimens.radiusInput),
           ),
           child: Text(
             note,

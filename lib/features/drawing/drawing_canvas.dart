@@ -1,6 +1,11 @@
-/// Mimo — Drawing canvas widget'ı.
-/// ListenableBuilder ile controller değişikliklerinde yenidenビル�ilir.
+/// Mimo — Drawing canvas widget'ı (koyu tema, normalize koordinatlar).
+/// ListenableBuilder ile controller değişikliklerinde yeniden çizer.
+/// Pointer olaylarından gelen ekran koordinatlarını 0–1 aralığında normalize
+/// ederek controller'a iletir, böylece klavye açılıp tuval küçülünce çizim
+/// bozulmaz.
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/features/drawing/drawing_controller.dart';
 import 'package:mimo/features/drawing/drawing_models.dart';
 
@@ -13,7 +18,7 @@ class DrawingCanvas extends StatelessWidget {
     super.key,
     required this.controller,
     this.canvasSize = const Size(600, 800),
-    this.backgroundColor = Colors.white,
+    this.backgroundColor = AppColors.paper,
   });
 
   @override
@@ -23,10 +28,18 @@ class DrawingCanvas extends StatelessWidget {
       builder: (context, child) {
         return GestureDetector(
           onPanStart: (details) {
-            controller.startStroke(details.localPosition, 1.0);
+            final local = details.localPosition;
+            controller.startStroke(
+              Offset(local.dx / canvasSize.width, local.dy / canvasSize.height),
+              1.0,
+            );
           },
           onPanUpdate: (details) {
-            controller.addPoint(details.localPosition, 1.0);
+            final local = details.localPosition;
+            controller.addPoint(
+              Offset(local.dx / canvasSize.width, local.dy / canvasSize.height),
+              1.0,
+            );
           },
           onPanEnd: (_) {
             controller.endStroke();
@@ -63,8 +76,15 @@ class _DrawingPainter extends CustomPainter {
         ..blendMode = stroke.isEraser ? BlendMode.clear : BlendMode.srcOver;
 
       for (int i = 0; i < stroke.points.length - 1; i++) {
-        final p1 = stroke.points[i].offset;
-        final p2 = stroke.points[i + 1].offset;
+        // Normalize koordinatları geri piksele çevir
+        final p1 = Offset(
+          stroke.points[i].offset.dx * size.width,
+          stroke.points[i].offset.dy * size.height,
+        );
+        final p2 = Offset(
+          stroke.points[i + 1].offset.dx * size.width,
+          stroke.points[i + 1].offset.dy * size.height,
+        );
         canvas.drawLine(p1, p2, paint);
       }
     }

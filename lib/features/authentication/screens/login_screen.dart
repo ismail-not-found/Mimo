@@ -1,7 +1,9 @@
-/// Mimo — Login screen.
-/// Matching login interface with Supabase Auth.
+/// Mimo — Login screen (koyu tema).
+/// E-posta/şifre ile Supabase Auth girişi.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mimo/core/components/initial_avatar.dart';
+import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
@@ -20,7 +22,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
-  bool _rememberMe = false;
 
   @override
   void dispose() {
@@ -62,7 +63,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(state.value?.error ?? 'Giriş yapılamadı'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -82,50 +83,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final isLoading = authAsync.isLoading;
 
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppDimens.spacingL),
+            padding: const EdgeInsets.all(AppDimens.pagePadding),
             child: Form(
               key: _formKey,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryPink,
-                      borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'M',
-                        style: TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.darkText,
-                        ),
-                      ),
-                    ),
+                  const InitialAvatar(
+                    name: 'Mimo',
+                    size: 64,
                   ),
                   const SizedBox(height: AppDimens.spacingL),
-                  Text(
-                    'Welcome back!',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          color: AppColors.darkText,
-                          fontWeight: FontWeight.w800,
-                        ),
+                  const Text(
+                    'Hoş geldiniz!',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppDimens.spacingS),
                   Text(
-                    'Someone might have left you a little note.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.darkText.withValues(alpha: 0.7),
-                        ),
+                    'Sevdiğiniz birine not bırakmaya başlayın.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppDimens.spacingXxl),
@@ -165,57 +154,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: AppDimens.spacingM),
 
-                  // Remember me + Forgot password
-                  Row(
-                    children: [
-                      Checkbox(
-                        value: _rememberMe,
-                        onChanged: (v) =>
-                            setState(() => _rememberMe = v ?? false),
-                        activeColor: AppColors.primaryPink,
+                  // Forgot password
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: isLoading
+                          ? null
+                          : () => context.go('/forgot-password'),
+                      child: const Text(
+                        'Şifrenizi mi unuttunuz?',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                      const Text('Remember me'),
-                      const Spacer(),
-                      TextButton(
-                        onPressed: isLoading
-                            ? null
-                            : () => context.go('/forgot-password'),
-                        child: const Text('Forgot password?'),
-                      ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: AppDimens.spacingXxl),
 
                   // Submit
                   SizedBox(
-                    height: 56,
-                    child: ElevatedButton(
-                      onPressed: isLoading ? null : _signIn,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryPink,
-                        foregroundColor: AppColors.darkText,
-                        disabledBackgroundColor: AppColors.dividerColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            AppDimens.radiusXLarge,
-                          ),
-                        ),
-                      ),
-                      child: isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Text(
-                              "Let's go!",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                    height: AppDimens.buttonHeight,
+                    child: PillButton(
+                      text: 'Giriş yap',
+                      variant: PillButtonVariant.primary,
+                      onPressed: () { _signIn(); },
+                      enabled: !isLoading,
                     ),
                   ),
                   const SizedBox(height: AppDimens.spacingL),
@@ -224,12 +188,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text("Don't have an account? "),
+                      Text(
+                        'Hesabınız yok mu? ',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
                       TextButton(
                         onPressed: isLoading
                             ? null
                             : () => context.go('/register'),
-                        child: const Text('Create one'),
+                        child: const Text(
+                          'Kayıt ol',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ],
                   ),

@@ -16,7 +16,7 @@ class PillButton extends StatelessWidget {
   });
 
   final String text;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final PillButtonVariant variant;
   final double height;
   final bool enabled;
@@ -32,7 +32,7 @@ class PillButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(AppDimens.radiusFull),
-          onTap: enabled ? onPressed : null,
+          onTap: enabled && onPressed != null ? onPressed : null,
           child: Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,

@@ -1,299 +1,243 @@
-/// Mimo — Anılar ekranı.
-/// Geçmiş notların listesi, tarih bazlı gruplama, favorileme, silme ve arama.
+/// Mimo — Not Geçmişi ekranı (/memories).
+/// Koyu tema: filtre chip'leri, tarih grupları (Bugün/Dün/Bu Hafta/Daha Eski), not satırları.
 import 'package:flutter/material.dart';
+import 'package:mimo/core/components/grouped_card.dart';
+import 'package:mimo/core/components/initial_avatar.dart';
+import 'package:mimo/core/components/note_list_tile.dart';
+import 'package:mimo/core/components/pill_button.dart';
+import 'package:mimo/core/components/section_header.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/core/theme/app_theme.dart';
-class MemoriesPage extends StatefulWidget {
+import 'package:go_router/go_router.dart';
+
+class MemoriesPage extends StatelessWidget {
   const MemoriesPage({super.key});
-
-  @override
-  State<MemoriesPage> createState() => _MemoriesPageState();
-}
-
-class _MemoriesPageState extends State<MemoriesPage> {
-  String _searchQuery = '';
-
-  // Fake data — sonraki adımda Supabase'den yüklenecek
-  final List<MemoryItem> _allMemories = [
-    MemoryItem(
-      id: '1',
-      type: 'received',
-      senderNickname: 'Arkadaşın',
-      content: "Bugün harika bir gün olacak!",
-      imageUrl: null,
-      paperColor: AppColors.warmCream,
-      createdAt: DateTime.now().subtract(const Duration(hours: 2)),
-      isFavorite: true,
-    ),
-    MemoryItem(
-      id: '2',
-      type: 'sent',
-      senderNickname: 'Sen',
-      content: "Sen de harika bir gün geçir ❤️",
-      imageUrl: null,
-      paperColor: AppColors.primaryPink,
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-      isFavorite: false,
-    ),
-    MemoryItem(
-      id: '3',
-      type: 'received',
-      senderNickname: 'Arkadaşın',
-      content: null,
-      imageUrl: 'assets/images/sample_drawing.png',
-      paperColor: AppColors.pastelLavender,
-      createdAt: DateTime.now().subtract(const Duration(days: 2)),
-      isFavorite: true,
-    ),
-    MemoryItem(
-      id: '4',
-      type: 'received',
-      senderNickname: 'Arkadaşın',
-      content: "Seninle olmak güzel!",
-      imageUrl: null,
-      paperColor: AppColors.pastelYellow,
-      createdAt: DateTime.now().subtract(const Duration(days: 3)),
-      isFavorite: false,
-    ),
-  ];
-
-  List<MemoryItem> get _filteredMemories {
-    return _allMemories.where((m) {
-      final query = _searchQuery.toLowerCase();
-      return m.content?.toLowerCase().contains(query) ?? false ||
-          m.senderNickname.toLowerCase().contains(query);
-    }).toList();
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
-      appBar: AppBar(
-        title: const Text('Anılar'),
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-      ),
-      body: Column(
-        children: [
-          // Arama
-          Padding(
-            padding: const EdgeInsets.all(AppDimens.spacingM),
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Anılarında ara...',
-                prefixIcon: const Icon(Icons.search_rounded),
-                filled: true,
-                fillColor: AppColors.cardBackground,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-                  borderSide: BorderSide(color: AppColors.dividerColor, width: 1.5),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-                  borderSide: BorderSide(color: AppColors.dividerColor, width: 1.5),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-                  borderSide: BorderSide(color: AppColors.primaryPink, width: 2),
-                ),
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header: "Not Geçmişi" + seçili kişi hapı
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimens.pagePadding,
+                AppDimens.spacingL,
+                AppDimens.pagePadding,
+                AppDimens.spacingS,
               ),
-              onChanged: (value) => setState(() => _searchQuery = value),
-            ),
-          ),
-          const SizedBox(height: AppDimens.spacingM),
-
-          // Liste
-          Expanded(
-            child: _filteredMemories.isEmpty
-                ? const _EmptyMemories()
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingM),
-                    itemCount: _filteredMemories.length,
-                    itemBuilder: (context, index) {
-                      final memory = _filteredMemories[index];
-                      return _MemoryCard(memory: memory);
-                    },
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class MemoryItem {
-  final String id;
-  final String type; // 'sent' | 'received'
-  final String senderNickname;
-  final String? content;
-  final String? imageUrl;
-  final Color paperColor;
-  final DateTime createdAt;
-  final bool isFavorite;
-
-  MemoryItem({
-    required this.id,
-    required this.type,
-    required this.senderNickname,
-    this.content,
-    this.imageUrl,
-    required this.paperColor,
-    required this.createdAt,
-    required this.isFavorite,
-  });
-}
-
-class _MemoryCard extends StatelessWidget {
-  final MemoryItem memory;
-
-  const _MemoryCard({required this.memory});
-
-  @override
-  Widget build(BuildContext context) {
-    final isReceived = memory.type == 'received';
-
-    return PaperCard(
-      margin: const EdgeInsets.only(bottom: AppDimens.spacingM),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-        onTap: () {
-          // Not detayı açılacak (yakında)
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(AppDimens.spacingL),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  CircleAvatar(
-                    radius: 14,
-                    backgroundColor: AppColors.pastelLavender,
-                    child: Text(
-                      memory.senderNickname.isNotEmpty
-                          ? memory.senderNickname[0].toUpperCase()
-                          : '?',
-                      style: const TextStyle(fontSize: 12, color: AppColors.darkText),
+                  const Text(
+                    'Not Geçmişi',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
                     ),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InitialAvatar(
+                        name: 'Kerem',
+                        size: 24,
+                      ),
+                      const SizedBox(width: AppDimens.spacingS),
+                      const Text(
+                        'Kerem',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: AppDimens.spacingS),
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: AppColors.unreadOnPrimary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: AppDimens.spacingL),
+
+            // Filtre chip'leri
+            SizedBox(
+              height: AppDimens.chipHeight,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimens.pagePadding,
+                ),
+                children: [
+                  PillButton(
+                    text: 'Tümü',
+                    variant: PillButtonVariant.primary,
+                    onPressed: () {},
                   ),
                   const SizedBox(width: AppDimens.spacingS),
-                  Expanded(
-                    child: Text(
-                      memory.senderNickname,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.darkText,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      memory.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                      color: memory.isFavorite ? AppColors.primaryPink : AppColors.darkText.withValues(alpha: 0.4),
-                    ),
+                  PillButton(
+                    text: 'Benimkiler',
+                    variant: PillButtonVariant.surface,
                     onPressed: () {},
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, color: AppColors.accentPink),
+                  const SizedBox(width: AppDimens.spacingS),
+                  PillButton(
+                    text: 'Ondan Gelenler',
+                    variant: PillButtonVariant.surface,
                     onPressed: () {},
                   ),
                 ],
               ),
-              const SizedBox(height: AppDimens.spacingM),
-              if (memory.imageUrl != null)
-                Container(
-                  width: double.infinity,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    color: AppColors.cardBackground,
-                    borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-                    border: Border.all(color: AppColors.dividerColor),
-                  ),
-                  child: const Center(
-                    child: Icon(Icons.image_rounded, size: 40, color: AppColors.darkText),
-                  ),
-                )
-              else
-                Container(
-                  width: double.infinity,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    color: memory.paperColor,
-                    borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-                  ),
-                  child: Center(
-                    child: Text(
-                      memory.content ?? '',
-                      style: const TextStyle(fontSize: 16, color: AppColors.darkText),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+            ),
+
+            const SizedBox(height: AppDimens.spacingL),
+
+            // Tarih grupları
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimens.pagePadding,
                 ),
-              const SizedBox(height: AppDimens.spacingM),
-              Row(
                 children: [
-                  Text(
-                    _formatDate(memory.createdAt),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.darkText.withValues(alpha: 0.6),
+                  // Grup: Bugün
+                  GroupedCard(
+                    title: 'Bugün',
+                    trailing: const Text(
+                      '3 not',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        NoteListTile(
+                          avatar: InitialAvatar(name: 'Kerem', size: 56),
+                          name: 'Kerem',
+                          time: '14:20',
+                          preview:
+                              'Bugün seni çok özledim, kahve molasında çizdim',
+                          hasUnread: true,
+                          isSeen: false,
+                          onTap: () {},
+                        ),
+                        NoteListTile(
+                          avatar: InitialAvatar(name: 'Defne Yılmaz', size: 56),
+                          name: 'Defne Yılmaz',
+                          time: '21:05',
+                          preview: 'Akşam görüşürüz!',
+                          hasUnread: false,
+                          isSeen: true,
+                          onTap: () {},
+                        ),
+                      ],
                     ),
                   ),
-                  const Spacer(),
-                  Icon(
-                    isReceived ? Icons.inbox_rounded : Icons.outbox_rounded,
-                    size: 16,
-                    color: AppColors.darkText.withValues(alpha: 0.4),
+                  const SizedBox(height: AppDimens.spacingL),
+
+                  // Grup: Dün
+                  GroupedCard(
+                    title: 'Dün',
+                    trailing: const Text(
+                      '2 not',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        NoteListTile(
+                          avatar: InitialAvatar(name: 'Kerem', size: 56),
+                          name: 'Kerem',
+                          time: '08:45',
+                          preview: 'Yağmur başladı, şemsiyeni unutma',
+                          hasUnread: false,
+                          isSeen: true,
+                          onTap: () {},
+                        ),
+                        NoteListTile(
+                          avatar: InitialAvatar(name: 'Defne Yılmaz', size: 56),
+                          name: 'Defne Yılmaz',
+                          time: '12:00',
+                          preview: 'Günaydın',
+                          hasUnread: false,
+                          isSeen: true,
+                          onTap: () {},
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppDimens.spacingL),
+
+                  // Grup: Bu Hafta
+                  GroupedCard(
+                    title: 'Bu Hafta',
+                    trailing: const Text(
+                      '1 not',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        NoteListTile(
+                          avatar: InitialAvatar(name: 'Defne Yılmaz', size: 56),
+                          name: 'Defne Yılmaz',
+                          time: '12 Haz',
+                          preview: 'Günaydın',
+                          hasUnread: false,
+                          isSeen: true,
+                          onTap: () {},
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppDimens.spacingL),
+
+                  // Grup: Daha Eski
+                  GroupedCard(
+                    title: 'Daha Eski',
+                    trailing: const Text(
+                      '5 not',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    child: const Center(
+                      child: Text(
+                        'Daha eski not yok',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ),
-    );
-  }
-
-  String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    final difference = now.difference(date);
-    if (difference.inDays == 0) return 'Bugün';
-    if (difference.inDays == 1) return 'Dün';
-    if (difference.inDays < 7) return '${difference.inDays} gün önce';
-    return '${date.day}/${date.month}/${date.year}';
-  }
-}
-
-class _EmptyMemories extends StatelessWidget {
-  const _EmptyMemories();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.inbox_rounded, size: 64, color: AppColors.darkText.withValues(alpha: 0.2)),
-          const SizedBox(height: AppDimens.spacingM),
-          Text(
-            'Henüz anın yok',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppColors.darkText,
-                ),
-          ),
-          const SizedBox(height: AppDimens.spacingS),
-          Text(
-            'Bir not gönderildiğinde burada görünecek.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.darkText.withValues(alpha: 0.6),
-                ),
-            textAlign: TextAlign.center,
-          ),
-        ],
       ),
     );
   }

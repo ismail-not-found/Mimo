@@ -1,4 +1,4 @@
-/// Mimo — Reactions (tepkiler).
+/// Mimo — Reactions (tepkiler) — koyu tema.
 /// Kalp, gülüş, kucak ve sımla tepkileri.
 import 'package:flutter/material.dart';
 import 'package:mimo/core/constants/app_constants.dart';
@@ -25,10 +25,10 @@ class ReactionButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppDimens.spacingM),
         decoration: BoxDecoration(
-          color: isSelected ? data.color : AppColors.cardBackground,
-          borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
+          color: isSelected ? data.color : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppDimens.radiusInput),
           border: Border.all(
-            color: isSelected ? data.color : AppColors.dividerColor,
+            color: isSelected ? data.color : AppColors.divider,
             width: 2,
           ),
         ),
@@ -39,7 +39,7 @@ class ReactionButton extends StatelessWidget {
             const SizedBox(height: AppDimens.spacingS),
             Text(
               data.label,
-              style: const TextStyle(fontSize: 10, color: AppColors.darkText),
+              style: const TextStyle(fontSize: 10, color: AppColors.textPrimary),
             ),
           ],
         ),
@@ -50,13 +50,13 @@ class ReactionButton extends StatelessWidget {
   _ReactionData _getReactionData(ReactionType type) {
     switch (type) {
       case ReactionType.heart:
-        return _ReactionData('❤️', 'Kalp', AppColors.primaryPink);
+        return _ReactionData('❤️', 'Kalp', AppColors.primary);
       case ReactionType.smile:
-        return _ReactionData('😊', 'Gülüş', AppColors.pastelYellow);
+        return _ReactionData('😊', 'Gülüş', AppColors.danger);
       case ReactionType.hug:
-        return _ReactionData('🫂', 'Kucak', AppColors.softMint);
+        return _ReactionData('🫂', 'Kucak', const Color(0xFF1F7A53));
       case ReactionType.emoji:
-        return _ReactionData('✨', 'Sımla', AppColors.pastelLavender);
+        return _ReactionData('✨', 'Sımla', const Color(0xFFD97706));
     }
   }
 }

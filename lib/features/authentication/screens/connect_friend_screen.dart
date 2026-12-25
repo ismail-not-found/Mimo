@@ -1,339 +1,255 @@
-/// Mimo — Friend connection screen.
-/// Invite someone or enter an invitation code to connect.
-/// Responsive, overflow-safe, cute/pastel design.
-import 'package:flutter/services.dart';
-import 'dart:math';
-
+/// Mimo — Connect Friend ekranı (/connect-friend).
+/// Koyu tema: davet kodu, kod girişi, aktif bağlantılar.
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mimo/core/components/initial_avatar.dart';
+import 'package:mimo/core/components/pill_button.dart';
+import 'package:mimo/core/components/section_header.dart';
 import 'package:mimo/core/constants/app_constants.dart';
-import 'package:mimo/core/services/widget_channel.dart';
 import 'package:mimo/core/theme/app_theme.dart';
-import 'package:mimo/data/models/invitation.dart';
-import 'package:mimo/features/authentication/auth_provider.dart';
-import 'package:mimo/features/authentication/invitation_notifier.dart';
 import 'package:go_router/go_router.dart';
 
-class ConnectFriendScreen extends ConsumerStatefulWidget {
+class ConnectFriendScreen extends StatefulWidget {
   const ConnectFriendScreen({super.key});
 
   @override
-  ConsumerState<ConnectFriendScreen> createState() => _ConnectFriendScreenState();
+  State<ConnectFriendScreen> createState() => _ConnectFriendScreenState();
 }
 
-class _ConnectFriendScreenState extends ConsumerState<ConnectFriendScreen> {
+class _ConnectFriendScreenState extends State<ConnectFriendScreen> {
   final _codeController = TextEditingController();
-  String? _createdCode;
-  bool _isCreating = false;
-
-  /// Widget önizleme metni controller'ı.
-  final _widgetMessageController = TextEditingController();
-  String _widgetMessage = '';
+  String _selectedConnection = 'Kerem';
 
   @override
   void dispose() {
-    _widgetMessageController.dispose();
+    _codeController.dispose();
     super.dispose();
-  }
-
-  String _generateCode() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    return List.generate(6, (_) => chars[Random().nextInt(chars.length)]).join();
-  }
-
-  Future<void> _createInvitation() async {
-    final userId = ref.read(authNotifierProvider.notifier).currentUserId;
-    if (userId == null) return;
-
-    setState(() {
-      _isCreating = true;
-      _createdCode = null;
-    });
-
-    final code = _generateCode();
-    final expiresAt = DateTime.now().add(const Duration(days: 7));
-
-    await ref
-        .read(invitationNotifierProvider.notifier)
-        .createInvitation(code: code, expiresAt: expiresAt);
-
-    if (mounted) {
-      final state = ref.read(invitationNotifierProvider);
-      setState(() => _isCreating = false);
-      if (state.hasError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(state.error.toString()),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
-      } else {
-        setState(() => _createdCode = code);
-      }
-    }
-  }
-
-  Future<void> _connect() async {
-    final code = _codeController.text.trim();
-    if (code.isEmpty) return;
-
-    final invitation = await ref
-        .read(invitationNotifierProvider.notifier)
-        .getInvitationByCode(code);
-
-    if (!mounted) return;
-
-    if (invitation == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Oops! This invitation doesn't seem to work."),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-      return;
-    }
-
-    if (invitation.status != InvitationStatus.pending ||
-        invitation.isExpired ||
-        invitation.inviteeId != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('This invitation is no longer valid.'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-      return;
-    }
-
-    final userId = ref.read(authNotifierProvider.notifier).currentUserId;
-    if (userId == null) return;
-
-    await ref.read(invitationNotifierProvider.notifier).acceptInvitation(
-      invitationId: invitation.id,
-      inviteeId: userId,
-    );
-
-    if (mounted) {
-      final state = ref.read(invitationNotifierProvider);
-      if (state.hasError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(state.error.toString()),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
-      } else {
-        context.go('/connection-success');
-      }
-    }
-  }
-
-  /// Ana ekrana ekle butonuna basıldığında widget verisini native kanala gönderir.
-  Future<void> _addToHomeScreen() async {
-    final message = _widgetMessage.trim();
-    if (message.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Lütfen widget için bir mesaj yazın.'),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
-      return;
-    }
-
-    await WidgetChannelService.saveWidgetData(
-      senderNickname: 'Sen',
-      notePreview: message,
-      imageUrl: null,
-      paperColor: '#F7DDE8',
-      createdAt: DateTime.now().toIso8601String(),
-    );
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Widget mesajı ana ekran için hazırlandı.'),
-          backgroundColor: AppColors.primaryPink,
-        ),
-      );
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isLoading = _isCreating;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isSmallScreen = screenWidth < 360;
-
     return Scaffold(
-      backgroundColor: AppColors.warmCream,
-      resizeToAvoidBottomInset: true,
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(
-            isSmallScreen ? AppDimens.spacingM : AppDimens.spacingL,
-          ),
+          padding: const EdgeInsets.all(AppDimens.pagePadding),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryPink,
-                  borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                ),
-                child: const Center(
-                  child: Text(
-                    'M',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.darkText,
-                    ),
+              // Header: "Bağlantılar"
+              const Padding(
+                padding: EdgeInsets.only(bottom: AppDimens.spacingL),
+                child: Text(
+                  'Bağlantılar',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
-              SizedBox(height: isSmallScreen ? AppDimens.spacingL : AppDimens.spacingL),
-              Text(
-                'Who should receive your little notes?',
-                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      color: AppColors.darkText,
-                      fontWeight: FontWeight.w800,
-                    ),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: AppDimens.spacingS),
-              Text(
-                'Connect with someone special and start leaving notes on each other\'s home screens.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.darkText.withValues(alpha: 0.7),
-                    ),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: isSmallScreen ? AppDimens.spacingL : AppDimens.spacingXxl),
 
-              // --- Option A: Invite someone ---
-              _OptionCard(
-                title: 'Invite your person',
-                description:
-                    'Send them a little invitation to join your Mimo world.',
-                icon: '💌',
-                onPressed: isLoading ? null : _createInvitation,
-                isLoading: isLoading && _createdCode == null,
-                trailing: _createdCode != null
-                    ? _InvitationCodeBox(code: _createdCode!)
-                    : null,
-              ),
-              if (_createdCode != null) ...[
-                // Widget mesajı girişi
-                TextField(
-                  controller: _widgetMessageController,
-                  onChanged: (value) => setState(() => _widgetMessage = value),
-                  decoration: InputDecoration(
-                    labelText: 'Widget mesajı',
-                    hintText: 'Ne yazmak istiyorsunuz?',
-                    prefixIcon: const Icon(Icons.message_rounded, size: 20),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppDimens.spacingL,
-                      vertical: AppDimens.spacingM,
+              // --- Davet kartı ---
+              Container(
+                padding: const EdgeInsets.all(AppDimens.spacingL),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppDimens.radiusCard),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Senin Davet Kodun',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.group,
+                            color: AppColors.textPrimary,
+                            size: 20,
+                          ),
+                        ),
+                      ],
                     ),
-                    isDense: true,
-                  ),
-                  maxLines: 1,
-                ),
-                SizedBox(height: isSmallScreen ? AppDimens.spacingS : AppDimens.spacingM),
-                _WidgetPreviewBox(
-                  senderNickname: 'Sen',
-                  notePreview: _widgetMessage,
-                  imageUrl: null,
-                  paperColor: '#F7DDE8',
-                  createdAt: DateTime.now().toIso8601String(),
-                ),
-                SizedBox(height: isSmallScreen ? AppDimens.spacingM : AppDimens.spacingL),
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: OutlinedButton(
-                    onPressed: isLoading ? null : _addToHomeScreen,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primaryPink,
-                      side: BorderSide(color: AppColors.primaryPink, width: 1.5),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
+                    const SizedBox(height: AppDimens.spacingS),
+                    const Text(
+                      'MIMO-4829',
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                        letterSpacing: 1,
                       ),
                     ),
-                    child: const Text(
-                      'Ana ekrana ekle',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    const SizedBox(height: AppDimens.spacingM),
+                    const Text(
+                      'Sevdiğin biriyle yalnızca ikinize özel bir el yazısı not alanı açmak için kodunu paylaş.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textSecondary,
+                        height: 1.5,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: AppDimens.spacingL),
+                    // İki buton: Kodu Kopyala + Paylaş
+                    Row(
+                      children: [
+                        Expanded(
+                          child: PillButton(
+                            text: 'Kodu Kopyala',
+                            variant: PillButtonVariant.primary,
+                            onPressed: () {},
+                            icon: Icons.copy,
+                          ),
+                        ),
+                        const SizedBox(width: AppDimens.spacingM),
+                        SizedBox(
+                          width: double.infinity,
+                          child: PillButton(
+                            text: 'Paylaş',
+                            variant: PillButtonVariant.outline,
+                            onPressed: () {},
+                            icon: Icons.share,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                SizedBox(height: isSmallScreen ? AppDimens.spacingM : AppDimens.spacingL),
-              ],
-              SizedBox(height: isSmallScreen ? AppDimens.spacingM : AppDimens.spacingL),
+              ),
 
-              // --- Option B: Enter invitation code ---
-              _OptionCard(
-                title: 'Have an invitation?',
-                description:
-                    'Enter the code your friend shared with you.',
-                icon: '🔑',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFormField(
+              const SizedBox(height: AppDimens.spacingL),
+
+              // --- Davet Kodu Gir ---
+              const Text(
+                'Davet Kodu Gir',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: AppDimens.spacingM),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
                       controller: _codeController,
+                      textCapitalization: TextCapitalization.characters,
                       decoration: InputDecoration(
-                        labelText: 'Invitation code',
-                        hintText: 'ABC123',
+                        hintText: 'Örn. MIMO-1234',
                         prefixIcon: const Icon(Icons.vpn_key_rounded, size: 20),
+                        filled: true,
+                        fillColor: AppColors.surface,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppDimens.spacingL,
                           vertical: AppDimens.spacingM,
                         ),
-                        isDense: true,
-                      ),
-                      textCapitalization: TextCapitalization.characters,
-                    ),
-                    SizedBox(height: isSmallScreen ? AppDimens.spacingS : AppDimens.spacingM),
-                    SizedBox(
-                      height: 56,
-                      child: ElevatedButton(
-                        onPressed: isLoading ? null : _connect,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primaryPink,
-                          foregroundColor: AppColors.darkText,
-                          disabledBackgroundColor: AppColors.dividerColor,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppDimens.radiusXLarge,
-                            ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppDimens.radiusInput,
+                          ),
+                          borderSide: BorderSide(
+                            color: AppColors.divider,
+                            width: 1.5,
                           ),
                         ),
-                        child: isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text(
-                                'Connect',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppDimens.radiusInput,
+                          ),
+                          borderSide: BorderSide(
+                            color: AppColors.divider,
+                            width: 1.5,
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppDimens.radiusInput,
+                          ),
+                          borderSide: BorderSide(
+                            color: AppColors.primary,
+                            width: 2,
+                          ),
+                        ),
                       ),
                     ),
-                  ],
+                  ),
+                  const SizedBox(width: AppDimens.spacingM),
+                  SizedBox(
+                    height: AppDimens.buttonHeight,
+                    child: PillButton(
+                      text: 'Bağlan',
+                      variant: PillButtonVariant.surface,
+                      onPressed: () {},
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppDimens.spacingL),
+
+              // --- Aktif Bağlantılar ---
+              SectionHeader(
+                title: 'Aktif Bağlantılar',
+                trailing: const Text(
+                  '3 kişi',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
-              SizedBox(height: AppDimens.spacingL),
+
+              const SizedBox(height: AppDimens.spacingM),
+
+              // Bağlantı satırları
+              Column(
+                children: [
+                  _ConnectionRow(
+                    name: 'Kerem',
+                    subtitle: 'Ana ekran widget\'ı açık · Bugün, 14:20',
+                    isSelected: true,
+                    hasUnread: true,
+                    onTap: () {
+                      setState(() => _selectedConnection = 'Kerem');
+                    },
+                  ),
+                  _ConnectionRow(
+                    name: 'Zeynep',
+                    subtitle: 'Ana ekran widget\'ı açık · 10 Haziran',
+                    isSelected: false,
+                    hasUnread: false,
+                    onTap: () {
+                      setState(() => _selectedConnection = 'Zeynep');
+                    },
+                  ),
+                  _ConnectionRow(
+                    name: 'Mert',
+                    subtitle: 'Widget henüz eklenmedi · 8 Haziran',
+                    isSelected: false,
+                    hasUnread: false,
+                    onTap: () {
+                      setState(() => _selectedConnection = 'Mert');
+                    },
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -342,276 +258,105 @@ class _ConnectFriendScreenState extends ConsumerState<ConnectFriendScreen> {
   }
 }
 
-class _OptionCard extends StatelessWidget {
-  final String title;
-  final String description;
-  final String icon;
-  final VoidCallback? onPressed;
-  final bool isLoading;
-  final Widget? trailing;
-  final Widget? child;
-
-  const _OptionCard({
-    required this.title,
-    required this.description,
-    required this.icon,
-    this.onPressed,
-    this.isLoading = false,
-    this.trailing,
-    this.child,
+class _ConnectionRow extends StatelessWidget {
+  const _ConnectionRow({
+    required this.name,
+    required this.subtitle,
+    required this.isSelected,
+    required this.hasUnread,
+    required this.onTap,
   });
+
+  final String name;
+  final String subtitle;
+  final bool isSelected;
+  final bool hasUnread;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowColor,
-            blurRadius: AppDimens.shadowBlur,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: isSelected ? AppColors.primarySoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppDimens.radiusCard),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(AppDimens.spacingL),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      icon,
-                      style: const TextStyle(fontSize: 24),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppDimens.spacingL,
+          vertical: AppDimens.spacingXs,
+        ),
+        onTap: onTap,
+        leading: Stack(
+          children: [
+            InitialAvatar(
+              name: name,
+              size: AppDimens.avatarMedium,
+            ),
+            if (hasUnread)
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: AppColors.unreadOnPrimary,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.background,
+                      width: 2,
                     ),
-                    const Spacer(),
-                    if (trailing != null) trailing!,
-                  ],
-                ),
-                SizedBox(height: AppDimens.spacingS),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.darkText,
                   ),
-                ),
-                SizedBox(height: AppDimens.spacingS),
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.darkText.withValues(alpha: 0.7),
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (child != null)
-            Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: AppColors.cardBackground.withValues(alpha: 0.3),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(AppDimens.radiusXLarge),
-                  bottomRight: Radius.circular(AppDimens.radiusXLarge),
                 ),
               ),
-              child: child,
-            ),
-          if (child == null)
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton(
-                onPressed: onPressed,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryPink,
-                  foregroundColor: AppColors.darkText,
-                  disabledBackgroundColor: AppColors.dividerColor,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-                  ),
-                ),
-                child: isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text(
-                        'Create invitation',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-              ),
-            ),
-          Padding(
-            padding: EdgeInsets.all(AppDimens.spacingL),
-            child: Text(
-              'Invitation codes are single-use and expire after 7 days.',
+          ],
+        ),
+        title: Row(
+          children: [
+            Text(
+              name,
               style: TextStyle(
-                fontSize: 11,
-                color: AppColors.darkText.withValues(alpha: 0.5),
-                fontStyle: FontStyle.italic,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InvitationCodeBox extends StatelessWidget {
-  final String code;
-
-  const _InvitationCodeBox({required this.code});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimens.spacingM,
-        vertical: AppDimens.spacingS,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.primaryPink.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-        border: Border.all(color: AppColors.primaryPink),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            code,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: AppColors.darkText,
-              letterSpacing: 1,
-            ),
-          ),
-          const SizedBox(width: AppDimens.spacingS),
-          InkWell(
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: code));
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Code copied to clipboard')),
-              );
-            },
-            child: const Icon(
-              Icons.copy,
-              size: 18,
-              color: AppColors.darkText,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Widget önizleme kartı — native ana ekran widget'ına neyin gönderileceğini gösterir.
-class _WidgetPreviewBox extends StatelessWidget {
-  final String senderNickname;
-  final String notePreview;
-  final String? imageUrl;
-  final String paperColor;
-  final String createdAt;
-
-  const _WidgetPreviewBox({
-    required this.senderNickname,
-    required this.notePreview,
-    this.imageUrl,
-    required this.paperColor,
-    required this.createdAt,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppDimens.spacingL),
-      decoration: BoxDecoration(
-        color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
-        border: Border.all(color: AppColors.dividerColor, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.widgets_rounded,
-                size: 20,
-                color: AppColors.primaryPink,
-              ),
+            if (isSelected) ...[
               const SizedBox(width: AppDimens.spacingS),
-              Expanded(
-                child: const Text(
-                  'Widget önizleme',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.darkText,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppDimens.spacingM),
-          Row(
-            children: [
               Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: Color(
-                    int.parse(paperColor.replaceFirst('#', '0xFF')),
-                  ),
-                  borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimens.spacingS,
+                  vertical: 2,
                 ),
-              ),
-              const SizedBox(width: AppDimens.spacingM),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      senderNickname,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.darkText,
-                      ),
-                    ),
-                    const SizedBox(height: AppDimens.spacingXs),
-                    Text(
-                      notePreview,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.darkText.withValues(alpha: 0.7),
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(AppDimens.radiusFull),
+                ),
+                child: const Text(
+                  'Seçili',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ],
+          ],
+        ),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w400,
+            color: AppColors.textSecondary,
           ),
-        ],
+        ),
+        trailing: const Icon(
+          Icons.chevron_right,
+          color: AppColors.textSecondary,
+          size: 20,
+        ),
       ),
     );
   }
