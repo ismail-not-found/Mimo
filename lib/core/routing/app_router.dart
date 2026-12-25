@@ -108,11 +108,6 @@ class AppRouter {
         builder: (context, state) => const ProfileSetupScreen(),
       ),
       GoRoute(
-        path: AppRoutes.connectFriend,
-        name: 'connect-friend',
-        builder: (context, state) => const ConnectFriendScreen(),
-      ),
-      GoRoute(
         path: AppRoutes.invitation,
         name: 'invitation',
         builder: (context, state) => const InvitationConfirmScreen(),
