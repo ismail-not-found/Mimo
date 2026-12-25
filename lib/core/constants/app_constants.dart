@@ -83,14 +83,22 @@ class AppStrings {
 
 // MARK: - Rota yolları
 class AppRoutes {
-  static const String splash = '/';
+  static const String splash = '/splash';
   static const String auth = '/auth';
   static const String home = '/home';
   static const String create = '/create';
   static const String memories = '/memories';
   static const String profile = '/profile';
+  static const String pairing = '/pairing';
+  static const String noteDetail = '/note/:id';
   static const String connectFriend = '/connect-friend';
+  static const String invitation = '/invitation/:code';
   static const String connectionSuccess = '/connection-success';
+  static const String welcome = '/welcome';
+  static const String register = '/register';
+  static const String login = '/login';
+  static const String forgotPassword = '/forgot-password';
+  static const String profileSetup = '/profile-setup';
 }
 
 // MARK: - Widget boyutları (koyu tema)

@@ -1,9 +1,10 @@
 /// Mimo — Uygulama rotaları (GoRouter).
-/// Auth-aware routing ile korumalı erişim ve onboarding akışı.
+/// StatefulShellRoute.indexedStack ile 4 sekme (shell) + /create ve /note/:id tam ekran.
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/core/services/supabase_service.dart';
+import 'package:mimo/core/components/mimo_bottom_nav.dart';
 import 'package:mimo/features/authentication/screens/connection_success_screen.dart';
 import 'package:mimo/features/authentication/screens/connect_friend_screen.dart';
 import 'package:mimo/features/authentication/screens/forgot_password_screen.dart';
@@ -53,20 +54,21 @@ class AppRouter {
       final isAuthenticated = _supabase.auth.currentUser != null;
       final isAuthRoute = _authRoutes.contains(state.matchedLocation);
       final isSplash = state.matchedLocation == AppRoutes.splash;
+      final isShellRoute = state.matchedLocation == AppRoutes.home ||
+          state.matchedLocation == AppRoutes.memories ||
+          state.matchedLocation == AppRoutes.connectFriend ||
+          state.matchedLocation == AppRoutes.profile;
 
       // Kimliği doğrulanmamış kullanıcı sadece auth rotalarına ve splash'a girebilir.
-      // Davet bağlantısıyla gelen kullanıcının kodunu kaybetmemesi için invite query
-      // parametresiyle login'e yönlendirilir.
-      if (!isAuthenticated && !isAuthRoute && !isSplash) {
+      if (!isAuthenticated && !isAuthRoute && !isSplash && !isShellRoute) {
         final invitationCode = state.pathParameters['code'];
         if (invitationCode != null && invitationCode.isNotEmpty) {
-          return '$AppRoutes.login?invite=$invitationCode';
+          return '$AppRoutes/login?invite=$invitationCode';
         }
         return AppRoutes.welcome;
       }
 
-      // Kimliği doğrulanmış kullanıcı auth rotasındaysa splash'a yönlendirilir
-      // (splash profil/ilişki durumuna göre doğru ekrana götürür).
+      // Kimliği doğrulanmış kullanıcı auth rotasındaysa splash'a yönlendirilir.
       if (isAuthenticated && isAuthRoute) {
         return AppRoutes.splash;
       }
@@ -74,7 +76,7 @@ class AppRouter {
       return null;
     },
     routes: [
-      // --- Auth & onboarding ---
+      // --- Auth & onboarding (shell dışı) ---
       GoRoute(
         path: AppRoutes.splash,
         name: 'splash',
@@ -121,12 +123,52 @@ class AppRouter {
         builder: (context, state) => const ConnectionSuccessScreen(),
       ),
 
-      // --- Main app (protected) ---
-      GoRoute(
-        path: AppRoutes.home,
-        name: 'home',
-        builder: (context, state) => const HomePage(),
+      // --- Shell (alt navigasyonlu bölüm) ---
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return MimoShell(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                name: 'home',
+                builder: (context, state) => const HomePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.memories,
+                name: 'memories',
+                builder: (context, state) => const MemoriesPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.connectFriend,
+                name: 'connect-friend',
+                builder: (context, state) => const ConnectFriendScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                name: 'profile',
+                builder: (context, state) => const ProfilePage(),
+              ),
+            ],
+          ),
+        ],
       ),
+
+      // --- Tam ekran rotalar (shell dışı, alt bar yok) ---
       GoRoute(
         path: AppRoutes.create,
         name: 'create',
@@ -136,21 +178,6 @@ class AppRouter {
         },
       ),
       GoRoute(
-        path: AppRoutes.memories,
-        name: 'memories',
-        builder: (context, state) => const MemoriesPage(),
-      ),
-      GoRoute(
-        path: AppRoutes.profile,
-        name: 'profile',
-        builder: (context, state) => const ProfilePage(),
-      ),
-      GoRoute(
-        path: AppRoutes.pairing,
-        name: 'pairing',
-        builder: (context, state) => const PairingPage(),
-      ),
-      GoRoute(
         path: AppRoutes.noteDetail,
         name: 'note-detail',
         builder: (context, state) {
@@ -158,26 +185,34 @@ class AppRouter {
           return NoteDetailPage(noteId: id);
         },
       ),
+      GoRoute(
+        path: AppRoutes.pairing,
+        name: 'pairing',
+        builder: (context, state) => const PairingPage(),
+      ),
     ],
   );
 }
 
-/// Mimo — rota sabitleri (tek kaynak).
-class AppRoutes {
-  static const String splash = '/splash';
-  static const String welcome = '/welcome';
-  static const String register = '/register';
-  static const String login = '/login';
-  static const String forgotPassword = '/forgot-password';
-  static const String profileSetup = '/profile-setup';
-  static const String connectFriend = '/connect-friend';
-  static const String invitation = '/invitation/:code';
-  static const String connectionSuccess = '/connection-success';
-  static const String auth = '/auth';
-  static const String home = '/home';
-  static const String create = '/create';
-  static const String memories = '/memories';
-  static const String profile = '/profile';
-  static const String pairing = '/pairing';
-  static const String noteDetail = '/note/:id';
+/// MimoShell — StatefulShellRoute'ın shell widget'ı.
+/// Alt navigasyon çubuğu + "Çiz" floating butonunu içerir.
+class MimoShell extends StatelessWidget {
+  const MimoShell({super.key, required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: navigationShell,
+      bottomNavigationBar: MimoBottomNav(),
+      floatingActionButton: MimoCreateFab(
+        onPressed: () {
+          navigationShell.goBranch(0);
+          context.go(AppRoutes.create);
+        },
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+    );
+  }
 }
