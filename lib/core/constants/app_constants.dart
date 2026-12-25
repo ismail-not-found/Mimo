@@ -16,30 +16,50 @@ class SupabaseConfig {
   static const String? anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 }
 
-// MARK: - Renk paleti (cute / pastel)
+// MARK: - Renk paleti (koyu tema)
 class AppColors {
-  /// Primary pink — #F7DDE8
-  static const Color primaryPink = Color(0xFFF7DDE8);
-  /// Warm cream — #FFF8F0
-  static const Color warmCream = Color(0xFFFFF8F0);
-  /// Pastel lavender — #E9E1F7
-  static const Color pastelLavender = Color(0xFFE9E1F7);
-  /// Pastel yellow — #FFF0B9
-  static const Color pastelYellow = Color(0xFFFFF0B9);
-  /// Soft mint — #DCEFE3
-  static const Color softMint = Color(0xFFDCEFE3);
-  /// Dark text — #353039
-  static const Color darkText = Color(0xFF353039);
+  /// Background — #111316
+  static const Color background = Color(0xFF111316);
+  /// Surface — #1B1E24
+  static const Color surface = Color(0xFF1B1E24);
+  /// SurfaceRaised — #252932
+  static const Color surfaceRaised = Color(0xFF252932);
+  /// Hero card — #141619
+  static const Color heroCard = Color(0xFF141619);
+  /// Hero border — #2A2C2F
+  static const Color heroBorder = Color(0xFF2A2C2F);
+  /// Divider — #303339
+  static const Color divider = Color(0xFF303339);
+  /// Nav border — #232528
+  static const Color navBorder = Color(0xFF232528);
+  /// Primary — #3563E9
+  static const Color primary = Color(0xFF3563E9);
+  /// Primary soft — #1D2538
+  static const Color primarySoft = Color(0xFF1D2538);
+  /// Icon tile — #1F2944
+  static const Color iconTile = Color(0xFF1F2944);
+  /// Unread on primary — #93C5FD
+  static const Color unreadOnPrimary = Color(0xFF93C5FD);
+  /// Danger — #D94F4F
+  static const Color danger = Color(0xFFD94F4F);
+  /// Danger soft — #2A2020
+  static const Color dangerSoft = Color(0xFF2A2020);
+  /// Paper — #FEFBF4
+  static const Color paper = Color(0xFFFEFBF4);
+  /// Text primary — #F7F8FA
+  static const Color textPrimary = Color(0xFFF7F8FA);
+  /// Text secondary — #9AA0AA
+  static const Color textSecondary = Color(0xFF9AA0AA);
 
-  // Tema genişletmeleri
-  static const Color scaffoldBackground = warmCream;
-  static const Color cardBackground = Color(0xFFFFFFFF);
-  static const Color accentPink = Color(0xFFF4C2D7);
-  static const Color accentMint = Color(0xFFBDE0CD);
-  static const Color accentLavender = Color(0xFFD4C1F4);
-  static const Color accentYellow = Color(0xFFFEDE9A);
-  static const Color dividerColor = Color(0xFFEADCDD);
-  static const Color shadowColor = Color(0x1A000000);
+  // Geriye uyumluluk alias'ları (eski kod kalmadıktan sonra kaldırılabilir)
+  static const Color scaffoldBackground = background;
+  static const Color cardBackground = surface;
+  static const Color accentPink = primary;
+  static const Color accentMint = surfaceRaised;
+  static const Color accentLavender = heroBorder;
+  static const Color accentYellow = danger;
+  static const Color dividerColor = divider;
+  static const Color shadowColor = Color(0x4D000000);
 }
 
 // MARK: - Uygulama metinleri
@@ -69,25 +89,54 @@ class AppRoutes {
   static const String create = '/create';
   static const String memories = '/memories';
   static const String profile = '/profile';
-  static const String pairing = '/pairing';
-  static const String noteDetail = '/note/:id';
+  static const String connectFriend = '/connect-friend';
+  static const String connectionSuccess = '/connection-success';
 }
 
-// MARK: - Widget boyutları
+// MARK: - Widget boyutları (koyu tema)
 class AppDimens {
-  static const double radiusSmall = 8.0;
-  static const double radiusMedium = 12.0;
-  static const double radiusLarge = 16.0;
-  static const double radiusXLarge = 24.0;
+  /// Radius: hero kart / tuval / araç paneli — 24
+  static const double radiusHero = 24.0;
+  /// Radius: kart ve liste grubu — 20
+  static const double radiusCard = 20.0;
+  /// Radius: input ve "Bağlan" butonu — 16
+  static const double radiusInput = 16.0;
+  /// Radius: çizim görseli — 16 (14–16 aralığı)
+  static const double radiusDrawing = 16.0;
+  /// Radius: küçük görsel — 12
+  static const double radiusSmallImage = 12.0;
+  /// Radius: buton ve chip tam yuvarlak — 999
   static const double radiusFull = 999.0;
 
+  /// Boşluk adımları: 4, 8, 12, 16, 20, 24
   static const double spacingXs = 4.0;
   static const double spacingS = 8.0;
   static const double spacingM = 12.0;
   static const double spacingL = 16.0;
-  static const double spacingXl = 24.0;
-  static const double spacingXxl = 32.0;
+  static const double spacingXl = 20.0;
+  static const double spacingXxl = 24.0;
 
-  static const double cardElevation = 2.0;
+  /// Sayfa yatay boşluğu — 16
+  static const double pagePadding = 16.0;
+
+  /// Ana buton yüksekliği — 44
+  static const double buttonHeight = 44.0;
+  /// Detay ekranı buton yüksekliği — 52
+  static const double buttonHeightDetail = 52.0;
+  /// Yuvarlak ikon butonu boyutu — 40
+  static const double iconButtonSize = 40.0;
+
+  /// Avatar boyutları
+  static const double avatarLarge = 76.0;     // Profil
+  static const double avatarMedium = 56.0;    // Not detayı
+  static const double avatarSmall = 44.0;     // Widget önizleme
+  static const double avatarChip = 36.0;      // Kişi çipi
+  static const double avatarTiny = 32.0;      // Widget ayarları
+
+  /// Chip yüksekliği — 40
+  static const double chipHeight = 40.0;
+
+  /// Gölge
   static const double shadowBlur = 12.0;
+  static const Color shadowColor = Color(0x4D000000);
 }

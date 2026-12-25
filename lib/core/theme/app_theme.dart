@@ -1,5 +1,10 @@
 /// Mimo — Tema tanımı.
-/// Pastel, yumuşak, cute scrapbook estetiği.
+/// Koyu tema: Plus Jakarta Sans, #111316 zemin, #3563E9 primary.
+///
+/// Tüm renk, yazı stili, radius ve boşluk token'ları `ThemeData` +
+/// `MimoThemeExtension` ile tek yerde tanımlanır. Widget içinde sabit renk
+/// kullanılmaz; her şey `Theme.of(context)` veya
+/// `Theme.of(context).extension<MimoThemeExtension>()!` ile alınır.
 
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:flutter/material.dart';
@@ -8,20 +13,22 @@ import 'package:google_fonts/google_fonts.dart';
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get light {
+  /// Koyu tema — tek kaynak.
+  static ThemeData get dark {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
-      scaffoldBackgroundColor: AppColors.scaffoldBackground,
-      colorScheme: const ColorScheme.light(
-        brightness: Brightness.light,
-        primary: AppColors.primaryPink,
-        secondary: AppColors.pastelLavender,
-        surface: AppColors.cardBackground,
-        onPrimary: AppColors.darkText,
-        onSecondary: AppColors.darkText,
-        onSurface: AppColors.darkText,
-        onError: Colors.white,
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: AppColors.background,
+      colorScheme: const ColorScheme.dark(
+        brightness: Brightness.dark,
+        primary: AppColors.primary,
+        secondary: AppColors.surfaceRaised,
+        surface: AppColors.surface,
+        onPrimary: AppColors.textPrimary,
+        onSecondary: AppColors.textPrimary,
+        onSurface: AppColors.textPrimary,
+        onError: AppColors.textPrimary,
+        error: AppColors.danger,
       ),
       textTheme: _textTheme,
       elevatedButtonTheme: _elevatedButtonTheme,
@@ -29,41 +36,41 @@ class AppTheme {
       filledButtonTheme: _filledButtonTheme,
       inputDecorationTheme: _inputDecorationTheme,
       cardTheme: CardThemeData(
-        color: AppColors.cardBackground,
-        elevation: AppDimens.cardElevation,
+        color: AppColors.surface,
+        elevation: 0,
         shadowColor: AppColors.shadowColor,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimens.radiusXLarge),
+          borderRadius: BorderRadius.circular(AppDimens.radiusCard),
         ),
         margin: const EdgeInsets.all(AppDimens.spacingM),
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.dividerColor,
+      dividerTheme: DividerThemeData(
+        color: AppColors.divider,
         space: 1,
         thickness: 1,
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.warmCream,
-        selectedItemColor: AppColors.primaryPink,
-        unselectedItemColor: AppColors.darkText,
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: AppColors.background,
+        selectedItemColor: AppColors.primary,
+        unselectedItemColor: AppColors.textSecondary,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.primaryPink,
+        color: AppColors.primary,
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: AppColors.cardBackground,
+        color: AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
+          borderRadius: BorderRadius.circular(AppDimens.radiusCard),
         ),
       ),
       tooltipTheme: const TooltipThemeData(
         decoration: BoxDecoration(
-          color: AppColors.darkText,
-          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusSmall)),
+          color: AppColors.surfaceRaised,
+          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusInput)),
         ),
-        textStyle: TextStyle(color: Colors.white, fontSize: 12),
+        textStyle: TextStyle(color: AppColors.textPrimary, fontSize: 12),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -71,167 +78,231 @@ class AppTheme {
           TargetPlatform.iOS: ZoomPageTransitionsBuilder(),
         },
       ),
+      extensions: const [
+        MimoThemeExtension(),
+      ],
     );
   }
 
+  // MARK: - Typography (Plus Jakarta Sans)
+
   static TextTheme get _textTheme {
     return TextTheme(
-      displayLarge: GoogleFonts.poppins(
-        fontSize: 32,
-        fontWeight: FontWeight.w700,
-        color: AppColors.darkText,
-        letterSpacing: -0.5,
-      ),
-      displayMedium: GoogleFonts.poppins(
+      displayLarge: GoogleFonts.plusJakartaSans(
         fontSize: 28,
+        fontWeight: FontWeight.w800,
+        color: AppColors.textPrimary,
+        height: 32 / 28,
+      ),
+      displayMedium: GoogleFonts.plusJakartaSans(
+        fontSize: 28,
+        fontWeight: FontWeight.w800,
+        color: AppColors.textPrimary,
+        height: 32 / 28,
+      ),
+      headlineLarge: GoogleFonts.plusJakartaSans(
+        fontSize: 28,
+        fontWeight: FontWeight.w800,
+        color: AppColors.textPrimary,
+      ),
+      headlineMedium: GoogleFonts.plusJakartaSans(
+        fontSize: 22,
         fontWeight: FontWeight.w700,
-        color: AppColors.darkText,
-        letterSpacing: -0.5,
+        color: AppColors.textPrimary,
       ),
-      headlineLarge: GoogleFonts.poppins(
-        fontSize: 24,
-        fontWeight: FontWeight.w600,
-        color: AppColors.darkText,
-      ),
-      headlineMedium: GoogleFonts.poppins(
+      headlineSmall: GoogleFonts.plusJakartaSans(
         fontSize: 20,
-        fontWeight: FontWeight.w600,
-        color: AppColors.darkText,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
       ),
-      headlineSmall: GoogleFonts.poppins(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        color: AppColors.darkText,
-      ),
-      titleLarge: GoogleFonts.poppins(
+      titleLarge: GoogleFonts.plusJakartaSans(
         fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: AppColors.darkText,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
       ),
-      titleMedium: GoogleFonts.poppins(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: AppColors.darkText,
+      titleMedium: GoogleFonts.plusJakartaSans(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
       ),
-      bodyLarge: GoogleFonts.poppins(
-        fontSize: 16,
-        fontWeight: FontWeight.w400,
-        color: AppColors.darkText,
+      bodyLarge: GoogleFonts.plusJakartaSans(
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+        color: AppColors.textPrimary,
         height: 1.5,
       ),
-      bodyMedium: GoogleFonts.poppins(
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-        color: AppColors.darkText,
+      bodyMedium: GoogleFonts.plusJakartaSans(
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+        color: AppColors.textSecondary,
         height: 1.5,
       ),
-      labelLarge: GoogleFonts.poppins(
+      labelLarge: GoogleFonts.plusJakartaSans(
         fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: AppColors.darkText,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textPrimary,
       ),
-      labelMedium: GoogleFonts.poppins(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        color: AppColors.darkText,
-      ),
-      bodySmall: GoogleFonts.poppins(
-        fontSize: 12,
+      labelMedium: GoogleFonts.plusJakartaSans(
+        fontSize: 13,
         fontWeight: FontWeight.w400,
-        color: AppColors.darkText.withValues(alpha: 0.7),
+        color: AppColors.textSecondary,
+      ),
+      bodySmall: GoogleFonts.plusJakartaSans(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        color: AppColors.textSecondary,
         height: 1.4,
       ),
     );
   }
 
-  static ElevatedButtonThemeData get _elevatedButtonTheme =>
-      ElevatedButtonThemeData(
-    style: ElevatedButton.styleFrom(
-      backgroundColor: AppColors.primaryPink,
-      foregroundColor: AppColors.darkText,
-      elevation: 0,
-      shadowColor: AppColors.shadowColor,
-      minimumSize: const Size(double.infinity, 56),
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusLarge)),
-      ),
-      textStyle: const TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.2,
-      ),
-    ),
-  );
+  // MARK: - Button themes
 
-  static OutlinedButtonThemeData get _outlinedButtonTheme =>
-      OutlinedButtonThemeData(
-    style: OutlinedButton.styleFrom(
-      foregroundColor: AppColors.primaryPink,
-      side: BorderSide(color: AppColors.primaryPink, width: 1.5),
-      minimumSize: const Size(double.infinity, 56),
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusLarge)),
+  static ElevatedButtonThemeData get _elevatedButtonTheme {
+    return ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
+        shadowColor: AppColors.shadowColor,
+        minimumSize: const Size(double.infinity, AppDimens.buttonHeight),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusInput)),
+        ),
+        textStyle: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
+        ),
       ),
-      textStyle: const TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.2,
-      ),
-    ),
-  );
+    );
+  }
 
-  static FilledButtonThemeData get _filledButtonTheme => FilledButtonThemeData(
-    style: FilledButton.styleFrom(
-      backgroundColor: AppColors.primaryPink,
-      foregroundColor: AppColors.darkText,
-      minimumSize: const Size(double.infinity, 56),
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusLarge)),
+  static OutlinedButtonThemeData get _outlinedButtonTheme {
+    return OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        side: BorderSide(color: AppColors.primary, width: 1.5),
+        minimumSize: const Size(double.infinity, AppDimens.buttonHeight),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusInput)),
+        ),
+        textStyle: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
+        ),
       ),
-    ),
-  );
+    );
+  }
+
+  static FilledButtonThemeData get _filledButtonTheme {
+    return FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.textPrimary,
+        minimumSize: const Size(double.infinity, AppDimens.buttonHeight),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusInput)),
+        ),
+      ),
+    );
+  }
 
   static InputDecorationTheme get _inputDecorationTheme {
     return InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.cardBackground,
+      fillColor: AppColors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-        borderSide: BorderSide(color: AppColors.dividerColor, width: 1.5),
+        borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+        borderSide: BorderSide(color: AppColors.divider, width: 1.5),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-        borderSide: BorderSide(color: AppColors.dividerColor, width: 1.5),
+        borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+        borderSide: BorderSide(color: AppColors.divider, width: 1.5),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-        borderSide: BorderSide(color: AppColors.primaryPink, width: 2),
+        borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+        borderSide: BorderSide(color: AppColors.primary, width: 2),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-        borderSide: BorderSide(color: AppColors.accentPink, width: 1.5),
+        borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+        borderSide: BorderSide(color: AppColors.danger, width: 1.5),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppDimens.radiusLarge),
-        borderSide: BorderSide(color: AppColors.accentPink, width: 2),
+        borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+        borderSide: BorderSide(color: AppColors.danger, width: 2),
       ),
       hintStyle: TextStyle(
-        color: AppColors.darkText.withValues(alpha: 0.45),
+        color: AppColors.textSecondary.withValues(alpha: 0.6),
         fontSize: 14,
       ),
       labelStyle: TextStyle(
-        color: AppColors.darkText.withValues(alpha: 0.7),
+        color: AppColors.textSecondary.withValues(alpha: 0.8),
         fontSize: 14,
       ),
     );
   }
 }
 
-/// Paper texture / soft shadow container for "cute stationery" feel.
+// MARK: - MimoThemeExtension (custom tokens)
+
+/// Tema dışında özel token'lar (boşluk, radius, renk vektörleri).
+/// Widget'larda `Theme.of(context).extension<MimoThemeExtension>()!` ile
+/// erişilir; hiçbir sabit renk doğrudan yazılmaz.
+class MimoThemeExtension extends ThemeExtension<MimoThemeExtension> {
+  const MimoThemeExtension({
+    this.pagePadding,
+    this.iconButtonSize,
+    this.avatarLarge,
+    this.avatarMedium,
+    this.avatarSmall,
+    this.avatarChip,
+    this.avatarTiny,
+    this.chipHeight,
+    this.buttonHeight,
+    this.buttonHeightDetail,
+    this.radiusHero,
+    this.radiusCard,
+    this.radiusInput,
+    this.radiusDrawing,
+    this.radiusSmallImage,
+    this.radiusFull,
+  });
+
+  final double? pagePadding;
+  final double? iconButtonSize;
+  final double? avatarLarge;
+  final double? avatarMedium;
+  final double? avatarSmall;
+  final double? avatarChip;
+  final double? avatarTiny;
+  final double? chipHeight;
+  final double? buttonHeight;
+  final double? buttonHeightDetail;
+  final double? radiusHero;
+  final double? radiusCard;
+  final double? radiusInput;
+  final double? radiusDrawing;
+  final double? radiusSmallImage;
+  final double? radiusFull;
+
+  @override
+  MimoThemeExtension copyWith() => this;
+
+  @override
+  MimoThemeExtension lerp(MimoThemeExtension? other, double t) {
+    return other ?? this;
+  }
+}
+
+// MARK: - PaperCard (dark tema)
+
+/// Kağıt dokulu, yumuşak gölgeli konteyner — dark tema versiyonu.
 class PaperCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -256,8 +327,8 @@ class PaperCard extends StatelessWidget {
       margin: margin,
       padding: padding ?? const EdgeInsets.all(AppDimens.spacingL),
       decoration: BoxDecoration(
-        color: color ?? AppColors.cardBackground,
-        borderRadius: borderRadius ?? BorderRadius.circular(AppDimens.radiusXLarge),
+        color: color ?? AppColors.surface,
+        borderRadius: borderRadius ?? BorderRadius.circular(AppDimens.radiusCard),
         boxShadow: [
           BoxShadow(
             color: AppColors.shadowColor,
