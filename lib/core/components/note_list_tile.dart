@@ -86,23 +86,21 @@ class NoteListTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppDimens.spacingS),
-            Text(
-              preview,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
+            Expanded(
+              child: Text(
+                preview,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(width: AppDimens.spacingS),
             if (isSeen)
-              const Icon(
-                Icons.check,
-                size: 16,
-                color: AppColors.textSecondary,
-              ),
+              const Icon(Icons.check, size: 16, color: AppColors.textSecondary),
           ],
         ),
       ),

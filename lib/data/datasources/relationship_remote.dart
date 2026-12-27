@@ -1,7 +1,5 @@
 library relationship_remote;
 
-/// Mimo — Relationship remote datasource (Supabase).
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:mimo/core/services/supabase_service.dart';
 import 'package:mimo/data/models/relationship.dart';
 
@@ -19,8 +17,24 @@ class RelationshipRemoteDataSource {
     return (response as List).map((e) => Relationship.fromJson(e)).toList();
   }
 
+  Stream<List<Relationship>> subscribeToRelationships(String userId) {
+    return _supabase.client
+        .from('relationships')
+        .stream(primaryKey: ['id'])
+        .map((rows) {
+          final relationships = rows
+              .map((row) => Relationship.fromJson(row))
+              .toList();
+          relationships.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return relationships;
+        });
+  }
+
   /// İki kullanıcı arasında aktif ilişki var mı?
-  Future<Relationship?> getActiveRelationship(String userAId, String userBId) async {
+  Future<Relationship?> getActiveRelationship(
+    String userAId,
+    String userBId,
+  ) async {
     final response = await _supabase.client
         .from('relationships')
         .select()
@@ -40,11 +54,15 @@ class RelationshipRemoteDataSource {
     required String userAId,
     required String userBId,
   }) async {
-    final response = await _supabase.client.from('relationships').insert({
-      'user_a_id': userAId,
-      'user_b_id': userBId,
-      'status': 'pending',
-    }).select().single();
+    final response = await _supabase.client
+        .from('relationships')
+        .insert({
+          'user_a_id': userAId,
+          'user_b_id': userBId,
+          'status': 'pending',
+        })
+        .select()
+        .single();
 
     return Relationship.fromJson(response);
   }
@@ -53,7 +71,10 @@ class RelationshipRemoteDataSource {
   Future<void> updateStatus(String relationshipId, String status) async {
     await _supabase.client
         .from('relationships')
-        .update({'status': status, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+        .update({
+          'status': status,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
         .eq('id', relationshipId);
   }
 

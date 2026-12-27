@@ -1,9 +1,3 @@
-/// Mimo — Drawing canvas widget'ı (koyu tema, normalize koordinatlar).
-/// ListenableBuilder ile controller değişikliklerinde yeniden çizer.
-/// Pointer olaylarından gelen ekran koordinatlarını 0–1 aralığında normalize
-/// ederek controller'a iletir, böylece klavye açılıp tuval küçülünce çizim
-/// bozulmaz.
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/features/drawing/drawing_controller.dart';
@@ -26,28 +20,34 @@ class DrawingCanvas extends StatelessWidget {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) {
-        return GestureDetector(
-          onPanStart: (details) {
-            final local = details.localPosition;
-            controller.startStroke(
-              Offset(local.dx / canvasSize.width, local.dy / canvasSize.height),
-              1.0,
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth.isFinite
+                ? constraints.maxWidth
+                : canvasSize.width;
+            final height = constraints.maxHeight.isFinite
+                ? constraints.maxHeight
+                : canvasSize.height;
+            final size = Size(width, height);
+
+            Offset normalize(Offset position) =>
+                Offset(position.dx / width, position.dy / height);
+
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onPanStart: (details) {
+                controller.startStroke(normalize(details.localPosition), 1.0);
+              },
+              onPanUpdate: (details) {
+                controller.addPoint(normalize(details.localPosition), 1.0);
+              },
+              onPanEnd: (_) => controller.endStroke(),
+              child: CustomPaint(
+                size: size,
+                painter: _DrawingPainter(controller.strokes, backgroundColor),
+              ),
             );
           },
-          onPanUpdate: (details) {
-            final local = details.localPosition;
-            controller.addPoint(
-              Offset(local.dx / canvasSize.width, local.dy / canvasSize.height),
-              1.0,
-            );
-          },
-          onPanEnd: (_) {
-            controller.endStroke();
-          },
-          child: CustomPaint(
-            size: canvasSize,
-            painter: _DrawingPainter(controller.strokes, backgroundColor),
-          ),
         );
       },
     );
@@ -62,10 +62,7 @@ class _DrawingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = backgroundColor,
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = backgroundColor);
 
     for (final stroke in strokes) {
       final paint = Paint()
@@ -86,6 +83,14 @@ class _DrawingPainter extends CustomPainter {
           stroke.points[i + 1].offset.dy * size.height,
         );
         canvas.drawLine(p1, p2, paint);
+      }
+      if (stroke.points.length == 1) {
+        final point = stroke.points.single.offset;
+        canvas.drawCircle(
+          Offset(point.dx * size.width, point.dy * size.height),
+          stroke.strokeWidth / 2,
+          paint..style = PaintingStyle.fill,
+        );
       }
     }
   }

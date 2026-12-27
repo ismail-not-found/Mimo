@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mimo/core/components/initial_avatar.dart';
 import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
-import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:go_router/go_router.dart';
 
@@ -97,22 +96,26 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
       // Email confirmation gerekli: kullanıcıyı login ekranına yönlendir
       if (errorMsg.contains('onaylayın')) {
-        context.go('/login');
+        final inviteCode = GoRouterState.of(context)
+            .uri
+            .queryParameters['invite'];
+        context.go(
+          inviteCode == null
+              ? AppRoutes.login
+              : '${AppRoutes.login}?invite=$inviteCode',
+        );
         return;
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMsg),
-          backgroundColor: AppColors.danger,
-        ),
+        SnackBar(content: Text(errorMsg), backgroundColor: AppColors.danger),
       );
       return;
     }
 
     final inviteCode = GoRouterState.of(context).uri.queryParameters['invite'];
     if (inviteCode != null && inviteCode.isNotEmpty) {
-      context.go('/invitation/$inviteCode');
+      context.go('${AppRoutes.profileSetup}?invite=$inviteCode');
     } else {
       context.go('/profile-setup');
     }
@@ -135,10 +138,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const InitialAvatar(
-                    name: 'Mimo',
-                    size: 64,
-                  ),
+                  const InitialAvatar(name: 'Mimo', size: 64),
                   const SizedBox(height: AppDimens.spacingL),
                   const Text(
                     'Hesap oluştur',
@@ -189,8 +189,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                               ? Icons.visibility_off
                               : Icons.visibility,
                         ),
-                        onPressed: () =>
-                            setState(() => _obscurePassword = !_obscurePassword),
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
                       ),
                     ),
                   ),
@@ -243,7 +244,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     child: PillButton(
                       text: 'Hesap oluştur',
                       variant: PillButtonVariant.primary,
-                      onPressed: () { _signUp(); },
+                      onPressed: () {
+                        _signUp();
+                      },
                       enabled: !isLoading,
                     ),
                   ),

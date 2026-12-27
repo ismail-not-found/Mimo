@@ -8,11 +8,12 @@ import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/core/services/connectivity_service.dart';
 import 'package:mimo/core/services/offline_queue_service.dart';
-import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/data/models/note.dart';
 import 'package:mimo/features/drawing/drawing_controller.dart';
 import 'package:mimo/features/drawing/drawing_canvas.dart';
 import 'package:mimo/features/note_delivery/note_provider.dart';
+import 'package:mimo/features/authentication/auth_provider.dart';
+import 'package:mimo/features/pairing/pairing_provider.dart';
 
 class NoteEditorPage extends ConsumerStatefulWidget {
   final String? recipientId;
@@ -29,6 +30,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   double _selectedWidth = 6.0;
   String _shortNote = '';
   bool _isSending = false;
+  String? _selectedRecipientId;
 
   @override
   void initState() {
@@ -46,259 +48,260 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final canSend = _controller.strokes.isNotEmpty && widget.recipientId != null;
-
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Column(
-        children: [
-          // Üst bar: geri, başlık, rewind, trash-2, gönder
-          Container(
-            height: AppDimens.buttonHeight + MediaQuery.of(context).padding.top,
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              border: Border(
-                bottom: BorderSide(color: AppColors.divider, width: 1),
-              ),
-            ),
-            child: SafeArea(
-              top: true,
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppDimens.pagePadding,
-                  AppDimens.spacingM,
-                  AppDimens.pagePadding,
-                  AppDimens.spacingS,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(),
+            _buildRecipientPicker(),
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.all(AppDimens.pagePadding),
+                decoration: BoxDecoration(
+                  color: AppColors.paper,
+                  borderRadius: BorderRadius.circular(AppDimens.radiusHero),
+                  border: Border.all(color: AppColors.divider, width: 1),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        CircleIconButton(
-                          icon: Icons.close,
-                          onPressed: () => context.pop(),
-                          size: AppDimens.iconButtonSize,
-                        ),
-                        const SizedBox(width: AppDimens.spacingM),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Çizim Tuvalı',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                              Text(
-                                'Kerem için',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w400,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CircleIconButton(
-                              icon: Icons.undo,
-                              onPressed: _controller.undo,
-                              backgroundColor: AppColors.surfaceRaised,
-                              size: AppDimens.iconButtonSize,
-                            ),
-                            const SizedBox(width: AppDimens.spacingS),
-                            CircleIconButton(
-                              icon: Icons.delete,
-                              onPressed: _controller.clear,
-                              backgroundColor: AppColors.surfaceRaised,
-                              size: AppDimens.iconButtonSize,
-                            ),
-                            const SizedBox(width: AppDimens.spacingS),
-                            PillButton(
-                              text: 'Gönder ↑',
-                              variant: PillButtonVariant.primary,
-                              height: 40,
-                              onPressed: _onSendPressed,
-                              icon: Icons.upload,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppDimens.spacingM),
-                    // Çevrimdışı uyarı
-                    if (!ConnectivityService.instance.isOnline.value)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppDimens.spacingM,
-                          vertical: AppDimens.spacingS,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.dangerSoft,
-                          borderRadius: BorderRadius.circular(AppDimens.radiusInput),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.wifi_off,
-                              size: 16,
-                              color: AppColors.danger,
-                            ),
-                            const SizedBox(width: AppDimens.spacingS),
-                            Text(
-                              'Çevrimdışı - Not kuyraya alınacak',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.danger,
-                              ),
-                            ),
-                            if (OfflineQueueService.instance.pendingCount > 0) ...[
-                              const SizedBox(width: AppDimens.spacingS),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.danger,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  '${OfflineQueueService.instance.pendingCount} bekliyor',
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Tuval: 16 boşluk, radius 24, 1px divider kenar, ızgara
-          Expanded(
-            child: Container(
-              margin: const EdgeInsets.all(AppDimens.pagePadding),
-              decoration: BoxDecoration(
-                color: AppColors.paper,
-                borderRadius: BorderRadius.circular(AppDimens.radiusHero),
-                border: Border.all(color: AppColors.divider, width: 1),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppDimens.radiusHero),
-                child: DrawingCanvas(
-                  controller: _controller,
-                  canvasSize: Size.infinite,
-                  backgroundColor: AppColors.paper,
-                ),
-              ),
-            ),
-          ),
-
-          // Alt araç paneli
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border(
-                top: BorderSide(color: AppColors.divider, width: 1),
-              ),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(AppDimens.radiusHero),
-                topRight: Radius.circular(AppDimens.radiusHero),
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(AppDimens.spacingL),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Renk seçici + kalınlık seçici + not inputu (yatay)
-                  Row(
-                    children: [
-                      // Renk daireleri
-                      _buildColorDots(),
-                      const Spacer(),
-                      // Kalınlık seçici
-                      _buildWidthSelector(),
-                      const Spacer(),
-                      // Kısa not inputu
-                      Expanded(
-                        flex: 2,
-                        child: TextField(
-                          onChanged: (value) {
-                            setState(() => _shortNote = value);
-                          },
-                          maxLength: 120,
-                          decoration: InputDecoration(
-                            hintText: 'Kısa bir not ekle...',
-                            hintStyle: TextStyle(
-                              color: AppColors.textSecondary.withValues(alpha: 0.6),
-                              fontSize: 14,
-                            ),
-                            prefixIcon: Icon(
-                              Icons.edit,
-                              color: AppColors.textSecondary,
-                              size: 20,
-                            ),
-                            filled: true,
-                            fillColor: AppColors.background,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: AppDimens.spacingL,
-                              vertical: AppDimens.spacingM,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppDimens.radiusInput,
-                              ),
-                              borderSide: BorderSide(
-                                color: AppColors.divider,
-                                width: 1.5,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppDimens.radiusInput,
-                              ),
-                              borderSide: BorderSide(
-                                color: AppColors.divider,
-                                width: 1.5,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppDimens.radiusInput,
-                              ),
-                              borderSide: BorderSide(
-                                color: AppColors.primary,
-                                width: 2,
-                              ),
-                            ),
-                          ),
-                          maxLines: 1,
-                        ),
-                      ),
-                    ],
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppDimens.radiusHero),
+                  child: DrawingCanvas(
+                    controller: _controller,
+                    backgroundColor: AppColors.paper,
                   ),
+                ),
+              ),
+            ),
+            _buildToolPanel(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.divider)),
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        AppDimens.pagePadding,
+        AppDimens.spacingS,
+        AppDimens.pagePadding,
+        AppDimens.spacingS,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              CircleIconButton(
+                icon: Icons.close,
+                onPressed: () => context.pop(),
+                size: AppDimens.iconButtonSize,
+              ),
+              const SizedBox(width: AppDimens.spacingS),
+              const Expanded(
+                child: Text(
+                  'Çizim Tuvali',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              CircleIconButton(
+                icon: Icons.undo,
+                onPressed: _controller.undo,
+                backgroundColor: AppColors.surfaceRaised,
+                size: AppDimens.iconButtonSize,
+              ),
+              const SizedBox(width: AppDimens.spacingXs),
+              CircleIconButton(
+                icon: Icons.delete_outline,
+                onPressed: _controller.clear,
+                backgroundColor: AppColors.surfaceRaised,
+                size: AppDimens.iconButtonSize,
+              ),
+              const SizedBox(width: AppDimens.spacingXs),
+              SizedBox(
+                width: 96,
+                child: ListenableBuilder(
+                  listenable: _controller,
+                  builder: (context, _) => PillButton(
+                    text: _isSending ? 'Gönderiliyor' : 'Gönder',
+                    variant: PillButtonVariant.primary,
+                    height: 40,
+                    onPressed: _canSend && !_isSending ? _onSendPressed : null,
+                    icon: _isSending ? Icons.hourglass_top : Icons.upload,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (!ConnectivityService.instance.isOnline.value)
+            Padding(
+              padding: const EdgeInsets.only(top: AppDimens.spacingS),
+              child: Row(
+                children: [
+                  const Icon(Icons.wifi_off, size: 16, color: AppColors.danger),
+                  const SizedBox(width: AppDimens.spacingS),
+                  const Expanded(
+                    child: Text(
+                      'Çevrimdışı; not kuyruğa alınacak',
+                      style: TextStyle(fontSize: 12, color: AppColors.danger),
+                    ),
+                  ),
+                  if (OfflineQueueService.instance.pendingCount > 0)
+                    Text(
+                      '${OfflineQueueService.instance.pendingCount} bekliyor',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.danger,
+                      ),
+                    ),
                 ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecipientPicker() {
+    final userId = ref.watch(currentUserIdProvider);
+    if (userId == null) return const SizedBox.shrink();
+    final people = ref.watch(connectedPeopleProvider(userId));
+    return people.when(
+      loading: () => const LinearProgressIndicator(),
+      error: (error, _) => Padding(
+        padding: const EdgeInsets.all(AppDimens.spacingM),
+        child: Text(
+          'Bağlantılar yüklenemedi: $error',
+          style: const TextStyle(color: AppColors.danger),
+        ),
+      ),
+      data: (connections) {
+        if (connections.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(AppDimens.spacingM),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Not göndermek için önce aktif bir bağlantı kur.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go(AppRoutes.connectFriend),
+                  child: const Text('Bağlan'),
+                ),
+              ],
+            ),
+          );
+        }
+        final requestedId = widget.recipientId;
+        final validRequested = connections.any(
+          (person) => person.userId == requestedId,
+        );
+        final selectedId =
+            _selectedRecipientId != null &&
+                connections.any(
+                  (person) => person.userId == _selectedRecipientId,
+                )
+            ? _selectedRecipientId
+            : validRequested
+            ? requestedId
+            : connections.length == 1
+            ? connections.single.userId
+            : null;
+        if (requestedId != null && !validRequested) {
+          return const Padding(
+            padding: EdgeInsets.all(AppDimens.spacingM),
+            child: Text(
+              'Bu alıcıyla aktif bağlantı bulunamadı.',
+              style: TextStyle(color: AppColors.danger),
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppDimens.pagePadding,
+            AppDimens.spacingS,
+            AppDimens.pagePadding,
+            0,
+          ),
+          child: DropdownButtonFormField<String>(
+            value: selectedId,
+            decoration: const InputDecoration(
+              labelText: 'Kime gönderiyorsun?',
+              prefixIcon: Icon(Icons.person_outline),
+            ),
+            items: connections
+                .map(
+                  (person) => DropdownMenuItem(
+                    value: person.userId,
+                    child: Text(person.nickname),
+                  ),
+                )
+                .toList(),
+            onChanged: (value) => setState(() => _selectedRecipientId = value),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildToolPanel() {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.divider)),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(AppDimens.radiusHero),
+          topRight: Radius.circular(AppDimens.radiusHero),
+        ),
+      ),
+      padding: const EdgeInsets.all(AppDimens.spacingM),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            runSpacing: AppDimens.spacingS,
+            children: [_buildColorDots(), _buildWidthSelector()],
+          ),
+          const SizedBox(height: AppDimens.spacingM),
+          TextField(
+            onChanged: (value) => setState(() => _shortNote = value),
+            maxLength: 120,
+            maxLines: 1,
+            decoration: InputDecoration(
+              hintText: 'Kısa bir not ekle...',
+              counterText: '',
+              prefixIcon: const Icon(Icons.edit, size: 20),
+              filled: true,
+              fillColor: AppColors.background,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppDimens.spacingM,
+                vertical: AppDimens.spacingS,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+                borderSide: BorderSide(color: AppColors.divider),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+                borderSide: BorderSide(color: AppColors.divider),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+                borderSide: BorderSide(color: AppColors.primary, width: 2),
               ),
             ),
           ),
@@ -358,7 +361,6 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: widths.map((w) {
-          final isSelected = w == _selectedWidth;
           return GestureDetector(
             onTap: () {
               setState(() {
@@ -381,7 +383,17 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     );
   }
 
-  bool get _canSend => _controller.strokes.isNotEmpty && widget.recipientId != null;
+  bool get _canSend =>
+      (_controller.strokes.isNotEmpty || _shortNote.trim().isNotEmpty) &&
+      (widget.recipientId != null ||
+          _selectedRecipientId != null ||
+          _hasSingleConnection);
+
+  bool get _hasSingleConnection {
+    final userId = ref.read(currentUserIdProvider);
+    if (userId == null) return false;
+    return ref.read(connectedPeopleProvider(userId)).valueOrNull?.length == 1;
+  }
 
   void _onSendPressed() {
     if (_canSend && !_isSending) {
@@ -390,19 +402,45 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   }
 
   Future<void> _sendNote() async {
-    if (_controller.strokes.isEmpty || widget.recipientId == null) return;
+    if (_controller.strokes.isEmpty && _shortNote.trim().isEmpty) return;
 
     setState(() => _isSending = true);
 
     try {
-      final pngBytes = await _controller.exportPNG(width: 1024, height: 1024);
+      final auth = ref.read(authNotifierProvider.notifier);
+      final senderId = auth.currentUserId;
+      if (senderId == null) {
+        throw StateError('Not göndermek için oturum açmanız gerekiyor.');
+      }
+      final connections = await ref.read(
+        connectedPeopleProvider(senderId).future,
+      );
+      final recipientId =
+          widget.recipientId ??
+          _selectedRecipientId ??
+          (connections.length == 1 ? connections.single.userId : null);
+      if (recipientId == null ||
+          !connections.any((person) => person.userId == recipientId)) {
+        throw StateError('Not göndermek için geçerli bir bağlantı seç.');
+      }
+      final hasDrawing = _controller.strokes.isNotEmpty;
+      final pngBytes = hasDrawing
+          ? await _controller.exportPNG(width: 1024, height: 1024)
+          : null;
 
-      await ref.read(sendNoteProvider.notifier).sendNote(
-            senderId: 'current_user_id',
-            recipientId: widget.recipientId!,
-            type: NoteType.drawing,
-            content: _shortNote.isEmpty ? null : _shortNote,
-            imageUrl: null,
+      await ref
+          .read(sendNoteProvider.notifier)
+          .sendNote(
+            senderId: senderId,
+            recipientId: recipientId,
+            type: hasDrawing
+                ? (_shortNote.trim().isEmpty
+                      ? NoteType.drawing
+                      : NoteType.mixed)
+                : NoteType.text,
+            content: _shortNote.trim().isEmpty ? null : _shortNote.trim(),
+            imageBytes: pngBytes,
+            senderNickname: auth.currentProfile?.nickname,
           );
 
       if (mounted) {
@@ -417,7 +455,11 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
             ),
           );
         } else {
-          context.go('/connection-success');
+          ref.invalidate(userNotesProvider(senderId));
+          ref.invalidate(noteFeedProvider(senderId));
+          context.go(AppRoutes.home);
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('Not gönderildi.')));
         }
       }
     } catch (e) {

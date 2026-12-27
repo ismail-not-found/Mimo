@@ -1,13 +1,16 @@
 /// Mimo — Not teslimatı state management (Riverpod).
 /// Çevrimdışı kuyruk desteğiyle: internet yoksa not yerel olarak saklanır,
 /// bağlantı döndüğünde otomatik tekrar gönderilir.
-import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mimo/core/services/connectivity_service.dart';
 import 'package:mimo/core/services/offline_queue_service.dart';
 import 'package:mimo/core/services/widget_channel.dart';
 import 'package:mimo/data/models/note.dart';
+import 'package:mimo/data/models/profile.dart';
+import 'package:mimo/data/datasources/profile_remote.dart';
 import 'package:mimo/data/repositories/note_repository.dart';
 import 'package:mimo/data/datasources/note_remote.dart';
 import 'package:uuid/uuid.dart';
@@ -17,36 +20,100 @@ final noteRepositoryProvider = Provider<NoteRepository>((ref) {
   return NoteRepository(NoteRemoteDataSource());
 });
 
-/// Kullanıcının notları (gönderilen + alınan).
-final notesProvider = StateNotifierProvider<NotesNotifier, AsyncValue<List<Note>>>(
-  (ref) {
-    return NotesNotifier(ref.watch(noteRepositoryProvider));
-  },
-);
+/// Geçerli kullanıcıya ait gönderilen ve alınan notları yükler.
+/// Family kullanımı, farklı oturumlar arasında eski kullanıcının notlarının
+/// ekranda kalmasını engeller.
+final userNotesProvider = FutureProvider.family<List<Note>, String>((
+  ref,
+  userId,
+) {
+  return ref.watch(noteRepositoryProvider).getNotesForUser(userId);
+});
 
-/// Notları yükler.
-class NotesNotifier extends StateNotifier<AsyncValue<List<Note>>> {
-  final NoteRepository _repository;
+final userNotesStreamProvider = StreamProvider.family<List<Note>, String>((
+  ref,
+  userId,
+) {
+  return ref.watch(noteRepositoryProvider).subscribeToNotes(userId);
+});
 
-  NotesNotifier(this._repository) : super(const AsyncValue.data([]));
-
-  Future<void> loadNotes(String userId) async {
-    state = const AsyncValue.loading();
-    try {
-      final notes = await _repository.getNotesForUser(userId);
-      state = AsyncValue.data(notes);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+final noteFeedProvider = StreamProvider.family<List<NoteFeedEntry>, String>((
+  ref,
+  userId,
+) {
+  return ref.watch(userNotesStreamProvider(userId).stream).asyncMap((
+    notes,
+  ) async {
+    final profileRemote = ProfileRemoteDataSource();
+    final participantIds = notes
+        .map(
+          (note) => note.senderId == userId ? note.recipientId : note.senderId,
+        )
+        .toSet();
+    final profiles = <String, Profile?>{};
+    await Future.wait(
+      participantIds.map((id) async {
+        try {
+          profiles[id] = await profileRemote.getProfile(id);
+        } catch (_) {
+          profiles[id] = null;
+        }
+      }),
+    );
+    final entries = notes
+        .map((note) {
+          final otherUserId = note.senderId == userId
+              ? note.recipientId
+              : note.senderId;
+          return NoteFeedEntry(
+            note: note,
+            otherUser: profiles[otherUserId],
+            isIncoming: note.recipientId == userId,
+          );
+        })
+        .toList(growable: false);
+    NoteFeedEntry? latestIncoming;
+    for (final entry in entries) {
+      if (entry.isIncoming) {
+        latestIncoming = entry;
+        break;
+      }
     }
-  }
+    if (latestIncoming != null) {
+      try {
+        await WidgetChannelService.saveWidgetData(
+          senderNickname: latestIncoming.displayName,
+          notePreview: latestIncoming.note.content ?? '',
+          imageUrl: latestIncoming.note.imageUrl,
+          paperColor: '#FEFBF4',
+          createdAt: latestIncoming.note.createdAt.toUtc().toIso8601String(),
+        );
+      } catch (e) {
+        debugPrint('Gelen not widget ile eşitlenemedi: $e');
+      }
+    }
+    return entries;
+  });
+});
+
+class NoteFeedEntry {
+  const NoteFeedEntry({
+    required this.note,
+    required this.otherUser,
+    required this.isIncoming,
+  });
+
+  final Note note;
+  final Profile? otherUser;
+  final bool isIncoming;
+  String get displayName => otherUser?.nickname ?? 'Bağlantın';
 }
 
 /// Not gönderme işlemi. Çevrimdışıysa notı kuyraya alır.
-final sendNoteProvider = StateNotifierProvider<SendNoteNotifier, AsyncValue<void>>(
-  (ref) {
-    return SendNoteNotifier(ref.watch(noteRepositoryProvider));
-  },
-);
+final sendNoteProvider =
+    StateNotifierProvider<SendNoteNotifier, AsyncValue<void>>((ref) {
+      return SendNoteNotifier(ref.watch(noteRepositoryProvider));
+    });
 
 class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
   final NoteRepository _repository;
@@ -59,78 +126,78 @@ class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
     required NoteType type,
     String? content,
     String? imageUrl,
+    Uint8List? imageBytes,
+    String? senderNickname,
     DateTime? expirationDate,
   }) async {
     state = const AsyncValue.loading();
+    final noteId = const Uuid().v4();
 
     // İnternet yoksa direkt kuyruğa al
     if (!ConnectivityService.instance.isOnline.value) {
-      await _queueNote(
-        senderId: senderId,
-        recipientId: recipientId,
-        type: type,
-        content: content,
-        imageUrl: imageUrl,
-        expirationDate: expirationDate,
-      );
-      state = const AsyncValue.data(null);
+      try {
+        await _queueNote(
+          noteId: noteId,
+          senderId: senderId,
+          recipientId: recipientId,
+          type: type,
+          content: content,
+          imageUrl: imageUrl,
+          imageBytes: imageBytes,
+          senderNickname: senderNickname,
+          expirationDate: expirationDate,
+        );
+        state = const AsyncValue.data(null);
+      } catch (e, st) {
+        state = AsyncValue.error(e, st);
+        rethrow;
+      }
       return;
     }
 
     try {
       await _repository.sendNote(
+        noteId: noteId,
         senderId: senderId,
         recipientId: recipientId,
         type: type,
         content: content,
         imageUrl: imageUrl,
+        imageBytes: imageBytes,
         expirationDate: expirationDate,
-      );
-      await WidgetChannelService.saveWidgetData(
-        senderNickname: senderId,
-        notePreview: content ?? '',
-        imageUrl: imageUrl,
-        paperColor: '#F7DDE8',
-        createdAt: DateTime.now().toIso8601String(),
       );
       state = const AsyncValue.data(null);
     } catch (e, st) {
-      // Sunucu hatasıysa da kuyruğa al (ör. sunucu kapalı)
-      await _queueNote(
-        senderId: senderId,
-        recipientId: recipientId,
-        type: type,
-        content: content,
-        imageUrl: imageUrl,
-        expirationDate: expirationDate,
-        error: e.toString(),
-      );
-      state = AsyncValue.data(null);
+      state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 
   /// Notu çevrimdışı kuyruğa ekler.
   Future<void> _queueNote({
+    required String noteId,
     required String senderId,
     required String recipientId,
     required NoteType type,
     String? content,
     String? imageUrl,
+    Uint8List? imageBytes,
+    String? senderNickname,
     DateTime? expirationDate,
-    String? error,
   }) async {
     final pending = <String, dynamic>{
-      'id': const Uuid().v4(),
+      'id': noteId,
       'senderId': senderId,
       'recipientId': recipientId,
       'type': type.value,
       'content': content,
       'imageUrl': imageUrl,
+      if (imageBytes != null) 'imageBytes': base64Encode(imageBytes),
+      'senderNickname': senderNickname,
       'expirationDate': expirationDate?.toUtc().toIso8601String(),
       'createdAt': DateTime.now().toUtc().toIso8601String(),
       'queuedAt': DateTime.now().toUtc().toIso8601String(),
       'retryCount': 0,
-      if (error != null) 'lastError': error,
     };
 
     await OfflineQueueService.instance.add(pending);

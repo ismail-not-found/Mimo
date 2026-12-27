@@ -8,10 +8,14 @@ enum RelationshipStatus { pending, active, disconnected, blocked }
 @JsonSerializable()
 class Relationship {
   final String id;
+  @JsonKey(name: 'user_a_id')
   final String userAId;
+  @JsonKey(name: 'user_b_id')
   final String userBId;
   final RelationshipStatus status;
+  @JsonKey(name: 'created_at')
   final DateTime createdAt;
+  @JsonKey(name: 'updated_at')
   final DateTime updatedAt;
 
   Relationship({
@@ -23,7 +27,8 @@ class Relationship {
     required this.updatedAt,
   });
 
-  factory Relationship.fromJson(Map<String, dynamic> json) => _$RelationshipFromJson(json);
+  factory Relationship.fromJson(Map<String, dynamic> json) =>
+      _$RelationshipFromJson(json);
   Map<String, dynamic> toJson() => _$RelationshipToJson(this);
 
   /// Karşı tarafın kullanıcı ID'sini döndürür (verilen kullanıcı hariç).

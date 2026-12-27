@@ -2,6 +2,7 @@ library profile_notifier;
 
 /// Mimo — Profile state management (Riverpod).
 import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mimo/data/models/profile.dart';
 import 'package:mimo/data/repositories/profile_repository.dart';
@@ -26,6 +27,7 @@ class ProfileNotifier extends StateNotifier<AsyncValue<Profile?>> {
     required String id,
     required String nickname,
     String? avatarUrl,
+    String? avatarEmoji,
   }) async {
     state = const AsyncValue.loading();
     try {
@@ -33,6 +35,7 @@ class ProfileNotifier extends StateNotifier<AsyncValue<Profile?>> {
         id: id,
         nickname: nickname,
         avatarUrl: avatarUrl,
+        avatarEmoji: avatarEmoji,
       );
       state = AsyncValue.data(profile);
     } catch (e, st) {
@@ -44,6 +47,8 @@ class ProfileNotifier extends StateNotifier<AsyncValue<Profile?>> {
     required String id,
     String? nickname,
     String? avatarUrl,
+    String? avatarEmoji,
+    bool clearAvatarEmoji = false,
     bool? onboardingCompleted,
   }) async {
     final current = state.value;
@@ -54,6 +59,8 @@ class ProfileNotifier extends StateNotifier<AsyncValue<Profile?>> {
       current.copyWith(
         nickname: nickname,
         avatarUrl: avatarUrl,
+        avatarEmoji: avatarEmoji,
+        clearAvatarEmoji: clearAvatarEmoji,
         onboardingCompleted: onboardingCompleted,
       ),
     );
@@ -63,6 +70,8 @@ class ProfileNotifier extends StateNotifier<AsyncValue<Profile?>> {
         id: id,
         nickname: nickname,
         avatarUrl: avatarUrl,
+        avatarEmoji: avatarEmoji,
+        clearAvatarEmoji: clearAvatarEmoji,
         onboardingCompleted: onboardingCompleted,
       );
       state = AsyncValue.data(profile);
@@ -106,7 +115,7 @@ class ProfileNotifier extends StateNotifier<AsyncValue<Profile?>> {
 
 final profileNotifierProvider =
     StateNotifierProvider.family<ProfileNotifier, AsyncValue<Profile?>, String>(
-  (ref, userId) {
-    return ProfileNotifier(ref.watch(profileRepositoryProvider));
-  },
-);
+      (ref, userId) {
+        return ProfileNotifier(ref.watch(profileRepositoryProvider));
+      },
+    );

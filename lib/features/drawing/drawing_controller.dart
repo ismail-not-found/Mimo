@@ -4,6 +4,7 @@
 /// küçülünce çizim bozulmaz.
 import 'dart:typed_data';
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/features/drawing/drawing_models.dart';
@@ -36,9 +37,7 @@ class DrawingController extends ChangeNotifier {
     _redoStack.clear();
 
     _currentStroke = DrawingStroke(
-      points: [
-        DrawingPoint(offset: offset, pressure: pressure),
-      ],
+      points: [DrawingPoint(offset: offset, pressure: pressure)],
       color: isEraserMode ? AppColors.surfaceRaised : selectedColor,
       strokeWidth: selectedWidth,
       isEraser: isEraserMode,
@@ -133,6 +132,14 @@ class DrawingController extends ChangeNotifier {
           stroke.points[i + 1].offset.dy * height,
         );
         canvas.drawLine(p1, p2, paint);
+      }
+      if (stroke.points.length == 1) {
+        final point = stroke.points.single.offset;
+        canvas.drawCircle(
+          Offset(point.dx * width, point.dy * height),
+          stroke.strokeWidth / 2,
+          paint..style = PaintingStyle.fill,
+        );
       }
     }
 

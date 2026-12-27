@@ -1,4 +1,6 @@
 /// Mimo — Note remote datasource (Supabase).
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:mimo/core/services/supabase_service.dart';
 import 'package:mimo/data/models/note.dart';
@@ -9,24 +11,57 @@ class NoteRemoteDataSource {
 
   /// Yeni bir not gönderir (notes + note_assets).
   Future<Note> sendNote({
+    String? noteId,
     required String senderId,
     required String recipientId,
     required NoteType type,
     String? content,
     String? imageUrl,
+    Uint8List? imageBytes,
     DateTime? expirationDate,
   }) async {
-    final response = await _supabase.client.from('notes').insert({
-      'sender_id': senderId,
-      'recipient_id': recipientId,
-      'type': type.value,
-      'content': content,
-      'image_url': imageUrl,
-      'expiration_date': expirationDate?.toUtc().toIso8601String(),
-      'delivery_status': 'sent',
-    }).select().single();
+    if (noteId != null) {
+      final existing = await getNoteById(noteId);
+      if (existing != null) {
+        if (existing.senderId != senderId ||
+            existing.recipientId != recipientId) {
+          throw StateError('Not kimliği başka bir gönderim için kullanılmış.');
+        }
+        return existing;
+      }
+    }
 
-    return Note.fromJson(response);
+    if (imageBytes != null) {
+      final path = '$senderId/${DateTime.now().microsecondsSinceEpoch}.png';
+      await _supabase.client.storage
+          .from('note-images')
+          .uploadBinary(
+            path,
+            imageBytes,
+            fileOptions: const FileOptions(
+              contentType: 'image/png',
+              upsert: true,
+            ),
+          );
+      imageUrl = path;
+    }
+
+    final response = await _supabase.client
+        .from('notes')
+        .insert({
+          if (noteId != null) 'id': noteId,
+          'sender_id': senderId,
+          'recipient_id': recipientId,
+          'type': type.value,
+          'content': content,
+          'image_url': imageUrl,
+          'expiration_date': expirationDate?.toUtc().toIso8601String(),
+          'delivery_status': 'sent',
+        })
+        .select()
+        .single();
+
+    return _resolveImageUrl(Note.fromJson(response));
   }
 
   /// Kullanıcıya ait notları getirir (gönderilen + alınan).
@@ -37,7 +72,42 @@ class NoteRemoteDataSource {
         .or('sender_id.eq.$userId,recipient_id.eq.$userId')
         .order('created_at', ascending: false);
 
-    return (response as List).map((e) => Note.fromJson(e)).toList();
+    final notes = (response as List).map((e) => Note.fromJson(e)).toList();
+    return Future.wait(notes.map(_resolveImageUrl));
+  }
+
+  Future<Note?> getNoteById(String noteId) async {
+    final response = await _supabase.client
+        .from('notes')
+        .select()
+        .eq('id', noteId)
+        .maybeSingle();
+    if (response == null) return null;
+    return _resolveImageUrl(Note.fromJson(response));
+  }
+
+  Future<Note> _resolveImageUrl(Note note) async {
+    final storedUrl = note.imageUrl;
+    if (storedUrl == null) {
+      return note;
+    }
+    var path = storedUrl;
+    if (storedUrl.startsWith('http://') || storedUrl.startsWith('https://')) {
+      final uri = Uri.tryParse(storedUrl);
+      const marker = '/storage/v1/object/public/note-images/';
+      if (uri == null || !uri.path.contains(marker)) return note;
+      path = Uri.decodeComponent(
+        uri.path.substring(uri.path.indexOf(marker) + marker.length),
+      );
+    }
+    try {
+      final signedUrl = await _supabase.client.storage
+          .from('note-images')
+          .createSignedUrl(path, 60 * 60 * 24 * 30);
+      return note.copyWith(imageUrl: signedUrl);
+    } catch (_) {
+      return note.copyWith(clearImageUrl: true);
+    }
   }
 
   /// Notun delivery status'ını günceller.
@@ -57,10 +127,7 @@ class NoteRemoteDataSource {
       updates['seen_at'] = DateTime.now().toUtc().toIso8601String();
     }
 
-    await _supabase.client
-        .from('notes')
-        .update(updates)
-        .eq('id', noteId);
+    await _supabase.client.from('notes').update(updates).eq('id', noteId);
   }
 
   /// Not varlığını (asset) ekler.
@@ -69,23 +136,28 @@ class NoteRemoteDataSource {
     required String assetUrl,
     required AssetType assetType,
   }) async {
-    final response = await _supabase.client.from('note_assets').insert({
-      'note_id': noteId,
-      'asset_url': assetUrl,
-      'asset_type': assetType.value,
-    }).select().single();
+    final response = await _supabase.client
+        .from('note_assets')
+        .insert({
+          'note_id': noteId,
+          'asset_url': assetUrl,
+          'asset_type': assetType.value,
+        })
+        .select()
+        .single();
 
     return NoteAsset.fromJson(response);
   }
 
   /// Notlara gerçek zamanlı abone olur (Supabase Realtime).
   Stream<List<Note>> subscribeToNotes(String userId) {
-    return _supabase.client
-        .from('notes')
-        .stream(primaryKey: ['id'])
-        .eq('recipient_id', userId)
-        .map((event) {
-          return (event as List).map((e) => Note.fromJson(e)).toList();
-        });
+    return _supabase.client.from('notes').stream(primaryKey: ['id']).asyncMap((
+      event,
+    ) async {
+      final notes = (event).map((e) => Note.fromJson(e)).toList();
+      final resolved = await Future.wait(notes.map(_resolveImageUrl));
+      resolved.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return resolved;
+    });
   }
 }

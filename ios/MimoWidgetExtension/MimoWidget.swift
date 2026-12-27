@@ -11,6 +11,24 @@ struct MimoWidgetEntryView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 12) {
+                if let imageString = entry.imageUrl,
+                   let imageUrl = URL(string: imageString) {
+                    AsyncImage(url: imageUrl) { phase in
+                        if let image = phase.image {
+                            image
+                                .resizable()
+                                .scaledToFit()
+                                .frame(maxHeight: 120)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                        } else if phase.error != nil {
+                            Image(systemName: "photo")
+                                .foregroundStyle(Color(hex: "#353039").opacity(0.5))
+                        } else {
+                            ProgressView()
+                        }
+                    }
+                }
+
                 if let senderNickname = entry.senderNickname {
                     Text(senderNickname)
                         .font(.subheadline)

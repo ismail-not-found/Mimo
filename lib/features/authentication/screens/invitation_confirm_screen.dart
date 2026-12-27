@@ -5,12 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mimo/core/components/initial_avatar.dart';
 import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
-import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/data/models/invitation.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:mimo/features/authentication/invitation_notifier.dart';
-import 'package:mimo/data/repositories/profile_repository.dart';
-import 'package:mimo/data/datasources/profile_remote.dart';
 import 'package:go_router/go_router.dart';
 
 class InvitationConfirmScreen extends ConsumerStatefulWidget {
@@ -21,7 +18,8 @@ class InvitationConfirmScreen extends ConsumerStatefulWidget {
       _InvitationConfirmScreenState();
 }
 
-class _InvitationConfirmScreenState extends ConsumerState<InvitationConfirmScreen> {
+class _InvitationConfirmScreenState
+    extends ConsumerState<InvitationConfirmScreen> {
   Invitation? _invitation;
   bool _loading = true;
   String? _error;
@@ -63,10 +61,9 @@ class _InvitationConfirmScreenState extends ConsumerState<InvitationConfirmScree
 
     setState(() => _loading = true);
 
-    await ref.read(invitationNotifierProvider.notifier).acceptInvitation(
-          invitationId: _invitation!.id,
-          inviteeId: userId,
-        );
+    await ref
+        .read(invitationNotifierProvider.notifier)
+        .acceptInvitation(invitationId: _invitation!.id, inviteeId: userId);
 
     if (!mounted) return;
     final state = ref.read(invitationNotifierProvider);
@@ -90,10 +87,7 @@ class _InvitationConfirmScreenState extends ConsumerState<InvitationConfirmScree
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const InitialAvatar(
-                  name: 'Mimo',
-                  size: 64,
-                ),
+                const InitialAvatar(name: 'Mimo', size: 64),
                 const SizedBox(height: AppDimens.spacingL),
                 if (_loading)
                   const Center(child: CircularProgressIndicator())
@@ -136,7 +130,9 @@ class _ErrorState extends StatelessWidget {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textSecondary.withValues(alpha: 0.7)),
+          style: TextStyle(
+            color: AppColors.textSecondary.withValues(alpha: 0.7),
+          ),
         ),
         const SizedBox(height: AppDimens.spacingL),
         SizedBox(
@@ -199,7 +195,7 @@ class _InvitationCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppDimens.spacingS),
                 Text(
-                  'Bu daveti kabul ederek ilişkiliğin etkinleştirilecek.',
+                  'Bu daveti kabul ederek bağlantınız etkinleştirilecek.',
                   style: TextStyle(
                     fontSize: 14,
                     color: AppColors.textSecondary.withValues(alpha: 0.7),
@@ -208,20 +204,28 @@ class _InvitationCard extends StatelessWidget {
                 const SizedBox(height: AppDimens.spacingL),
                 const Text(
                   'Davet sahibi',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: AppDimens.spacingS),
                 Row(
                   children: [
                     InitialAvatar(
-                      name: 'Arkadaşınız',
+                      name: invitation.inviterNickname ?? 'Arkadaşınız',
                       size: 40,
                     ),
                     const SizedBox(width: AppDimens.spacingM),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Arkadaşınız',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                        invitation.inviterNickname ?? 'Arkadaşınız',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),

@@ -13,8 +13,8 @@ class PairingRepository {
   PairingRepository({
     required RelationshipRemoteDataSource relationshipRemote,
     required InvitationRemoteDataSource invitationRemote,
-  })  : _relationshipRemote = relationshipRemote,
-        _invitationRemote = invitationRemote;
+  }) : _relationshipRemote = relationshipRemote,
+       _invitationRemote = invitationRemote;
 
   // --- Relationships ---
 
@@ -22,7 +22,10 @@ class PairingRepository {
     return await _relationshipRemote.getRelationships(userId);
   }
 
-  Future<Relationship?> getActiveRelationship(String userAId, String userBId) async {
+  Future<Relationship?> getActiveRelationship(
+    String userAId,
+    String userBId,
+  ) async {
     return await _relationshipRemote.getActiveRelationship(userAId, userBId);
   }
 
@@ -64,10 +67,6 @@ class PairingRepository {
 
   Future<List<Invitation>> getInvitationsByInviter(String inviterId) async {
     return await _invitationRemote.getInvitationsByInviter(inviterId);
-  }
-
-  Future<List<Invitation>> getPendingInvitationsForInvitee() async {
-    return await _invitationRemote.getPendingInvitationsForInvitee();
   }
 
   Future<void> acceptInvitation({

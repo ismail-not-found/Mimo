@@ -1,12 +1,12 @@
 /// Mimo — Profile setup screen (koyu tema).
 /// Nickname + avatar selection after registration.
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mimo/core/components/initial_avatar.dart';
 import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
-import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mimo/features/authentication/profile_notifier.dart';
@@ -27,12 +27,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   bool _isSubmitting = false;
 
   static const _avatars = [
-    ('🐰', 'Pink bunny'),
-    ('🐱', 'White cat'),
-    ('🐻', 'Little bear'),
-    ('☁️', 'Cloud'),
-    ('🍓', 'Strawberry'),
-    ('🌸', 'Flower'),
+    ('🐰', 'Tavşan'),
+    ('🐱', 'Kedi'),
+    ('🐻', 'Ayıcık'),
+    ('☁️', 'Bulut'),
+    ('🍓', 'Çilek'),
+    ('🌸', 'Çiçek'),
   ];
 
   @override
@@ -43,10 +43,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
   String? _validateNickname(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Nickname is required';
+      return 'Takma ad gerekli';
     }
     if (value.length < 2 || value.length > 30) {
-      return 'Nickname must be 2-30 characters';
+      return 'Takma ad 2–30 karakter arasında olmalı';
     }
     return null;
   }
@@ -69,10 +69,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   Future<void> _continue() async {
     if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedAvatar == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select an avatar')),
-      );
+    if (_selectedAvatar == null && _avatarFile == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Bir avatar seç.')));
       return;
     }
 
@@ -81,26 +80,15 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
     setState(() => _isSubmitting = true);
 
-    String? avatarUrl;
-    if (_avatarFile != null) {
-      final bytes = await _avatarFile!.readAsBytes();
-      avatarUrl = await ref
-          .read(profileNotifierProvider(userId).notifier)
-          .uploadAvatar(
-            userId: userId,
-            bytes: bytes,
-            fileName: _avatarFile!.name,
-          );
-    }
+    try {
+      final notifier = ref.read(profileNotifierProvider(userId).notifier);
+      await notifier.createProfile(
+        id: userId,
+        nickname: _nicknameController.text.trim(),
+        avatarEmoji: _selectedAvatar,
+      );
 
-    final notifier = ref.read(profileNotifierProvider(userId).notifier);
-    await notifier.createProfile(
-      id: userId,
-      nickname: _nicknameController.text.trim(),
-      avatarUrl: avatarUrl,
-    );
-
-    if (mounted) {
+      if (!mounted) return;
       final state = ref.read(profileNotifierProvider(userId));
       if (state.hasError) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -113,22 +101,52 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         return;
       }
 
-      await notifier.updateProfile(id: userId, onboardingCompleted: true);
-
-      if (mounted) {
-        context.go('/connect-friend');
+      if (_avatarFile != null) {
+        final avatarUrl = await notifier.uploadAvatar(
+          userId: userId,
+          bytes: await _avatarFile!.readAsBytes(),
+          fileName: _avatarFile!.name,
+        );
+        if (avatarUrl == null) {
+          throw StateError('Avatar fotoğrafı yüklenemedi.');
+        }
       }
+
+      await notifier.updateProfile(
+        id: userId,
+        clearAvatarEmoji: _avatarFile != null,
+        onboardingCompleted: true,
+      );
+      final profileState = ref.read(profileNotifierProvider(userId));
+      if (profileState.hasError) {
+        throw StateError(profileState.error.toString());
+      }
+      await ref.read(authNotifierProvider.notifier).refreshProfile();
+
+      final inviteCode = GoRouterState.of(context)
+          .uri
+          .queryParameters['invite'];
+      context.go(
+        inviteCode == null
+            ? AppRoutes.connectFriend
+            : '/invitation/$inviteCode',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Profil kaydedilemedi: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
-    setState(() => _isSubmitting = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final userId = ref.read(authNotifierProvider.notifier).currentUserId;
-    final isLoading =
-        userId != null
-            ? ref.watch(profileNotifierProvider(userId).select((s) => s.isLoading))
-            : false;
+    final isLoading = userId != null
+        ? ref.watch(profileNotifierProvider(userId).select((s) => s.isLoading))
+        : false;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -142,25 +160,22 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const InitialAvatar(
-                    name: 'Mimo',
-                    size: 64,
-                  ),
+                  const InitialAvatar(name: 'Mimo', size: 64),
                   const SizedBox(height: AppDimens.spacingL),
                   Text(
-                    "Let's make it yours!",
+                    'Profilini oluşturalım',
                     style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppDimens.spacingS),
                   Text(
-                    'Set up your profile before connecting with someone special.',
+                    'Bağlantı kurmadan önce profilini tamamla.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary.withValues(alpha: 0.7),
-                        ),
+                      color: AppColors.textSecondary.withValues(alpha: 0.7),
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppDimens.spacingXxl),
@@ -170,8 +185,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     controller: _nicknameController,
                     validator: _validateNickname,
                     decoration: InputDecoration(
-                      labelText: 'Nickname',
-                      hintText: 'e.g. LittleBear',
+                      labelText: 'Takma ad',
+                      hintText: 'Örn. MinikAyı',
                       prefixIcon: const Icon(Icons.person_rounded),
                     ),
                   ),
@@ -179,7 +194,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
                   // Avatar selection
                   const Text(
-                    'Choose your avatar',
+                    'Avatarını seç',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -200,7 +215,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                             right: AppDimens.spacingS,
                           ),
                           child: GestureDetector(
-                            onTap: () => setState(() => _selectedAvatar = emoji),
+                            onTap: () =>
+                                setState(() => _selectedAvatar = emoji),
                             child: Container(
                               width: 64,
                               height: 64,
@@ -248,12 +264,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                                       children: [
                                         Text(
                                           emoji,
-                                          style: const TextStyle(
-                                              fontSize: 30),
+                                          style: const TextStyle(fontSize: 30),
                                         ),
                                         const SizedBox(
-                                            height:
-                                                AppDimens.spacingXs),
+                                          height: AppDimens.spacingXs,
+                                        ),
                                         Text(
                                           label,
                                           style: TextStyle(
@@ -278,9 +293,13 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                       width: double.infinity,
                       height: AppDimens.buttonHeight,
                       child: PillButton(
-                        text: 'Upload a photo',
+                        text: 'Fotoğraf yükle',
                         variant: PillButtonVariant.outline,
-                        onPressed: isLoading ? null : () { _pickImage(); },
+                        onPressed: isLoading
+                            ? null
+                            : () {
+                                _pickImage();
+                              },
                       ),
                     ),
                   if (_avatarFile != null)
@@ -288,7 +307,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                       width: double.infinity,
                       height: AppDimens.buttonHeight,
                       child: PillButton(
-                        text: 'Remove photo',
+                        text: 'Fotoğrafı kaldır',
                         variant: PillButtonVariant.danger,
                         onPressed: isLoading
                             ? null
@@ -305,9 +324,13 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   SizedBox(
                     height: AppDimens.buttonHeight,
                     child: PillButton(
-                      text: 'Continue',
+                      text: 'Devam et',
                       variant: PillButtonVariant.primary,
-                      onPressed: (isLoading || _isSubmitting) ? null : () { _continue(); },
+                      onPressed: (isLoading || _isSubmitting)
+                          ? null
+                          : () {
+                              _continue();
+                            },
                     ),
                   ),
                 ],

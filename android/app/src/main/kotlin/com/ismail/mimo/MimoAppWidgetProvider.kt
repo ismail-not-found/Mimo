@@ -5,7 +5,11 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
 import android.widget.RemoteViews
+import java.net.URL
 import com.ismail.mimo.R
 
 /**
@@ -19,6 +23,7 @@ class MimoAppWidgetProvider : AppWidgetProvider() {
         const val PREFS_NAME = "mimo_widget_prefs"
         const val KEY_SENDER = "widget_sender_nickname"
         const val KEY_NOTE = "widget_note_content"
+        const val KEY_IMAGE = "widget_image_url"
         const val KEY_PAPER = "widget_paper_color"
         const val KEY_CREATED = "widget_created_at"
 
@@ -64,16 +69,55 @@ class MimoAppWidgetProvider : AppWidgetProvider() {
         val views = RemoteViews(context.packageName, R.layout.widget_layout)
         views.setTextViewText(R.id.widget_sender, senderNickname)
         views.setTextViewText(R.id.widget_note, noteContent)
-
-        // Renk hex'ten Int'e çevir
         try {
-            val color = android.graphics.Color.parseColor(paperColor)
-            views.setInt(R.id.widget_background, "setBackgroundColor", color)
+            views.setInt(
+                R.id.widget_background,
+                "setBackgroundColor",
+                android.graphics.Color.parseColor(paperColor),
+            )
         } catch (_: Exception) {
-            // Geçersiz renkse varsayılanı kullan
+            // Keep the layout's default paper color.
         }
 
-        appWidgetManager.updateAppWidget(appWidgetId, views)
+        val imageUrl = prefs.getString(KEY_IMAGE, null)
+        if (imageUrl.isNullOrBlank()) {
+            views.setViewVisibility(R.id.widget_image, android.view.View.GONE)
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        } else {
+            views.setViewVisibility(R.id.widget_image, android.view.View.GONE)
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+            Thread {
+                val bitmap = runCatching {
+                    val connection = URL(imageUrl).openConnection().apply {
+                        connectTimeout = 8000
+                        readTimeout = 8000
+                    }
+                    connection.getInputStream().use { input ->
+                    BitmapFactory.decodeStream(
+                        input,
+                        null,
+                        BitmapFactory.Options().apply { inSampleSize = 4 },
+                    )
+                    }
+                }.getOrNull()
+                if (bitmap != null) {
+                    Handler(Looper.getMainLooper()).post {
+                        val imageViews = RemoteViews(context.packageName, R.layout.widget_layout)
+                        imageViews.setTextViewText(R.id.widget_sender, senderNickname)
+                        imageViews.setTextViewText(R.id.widget_note, noteContent)
+                        imageViews.setViewVisibility(R.id.widget_image, android.view.View.VISIBLE)
+                        imageViews.setImageViewBitmap(R.id.widget_image, bitmap)
+                        imageViews.setInt(
+                            R.id.widget_background,
+                            "setBackgroundColor",
+                            android.graphics.Color.parseColor(paperColor),
+                        )
+                        appWidgetManager.updateAppWidget(appWidgetId, imageViews)
+                    }
+                }
+            }.start()
+        }
+
     }
 }
 

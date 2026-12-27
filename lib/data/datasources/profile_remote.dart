@@ -1,11 +1,11 @@
 library profile_remote;
 
 /// Mimo — Profile remote datasource (Supabase).
-import 'dart:io';
 import 'dart:typed_data';
-import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'package:mimo/core/services/supabase_service.dart';
 import 'package:mimo/data/models/profile.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProfileRemoteDataSource {
   final SupabaseService _supabase = SupabaseService();
@@ -16,8 +16,9 @@ class ProfileRemoteDataSource {
         .from('profiles')
         .select()
         .eq('id', userId)
-        .single();
+        .maybeSingle();
 
+    if (response == null) return null;
     return Profile.fromJson(response);
   }
 
@@ -27,6 +28,7 @@ class ProfileRemoteDataSource {
     required String id,
     required String nickname,
     String? avatarUrl,
+    String? avatarEmoji,
   }) async {
     final response = await _supabase.client
         .from('profiles')
@@ -34,6 +36,7 @@ class ProfileRemoteDataSource {
           'id': id,
           'nickname': nickname,
           'avatar_url': avatarUrl,
+          'avatar_emoji': avatarEmoji,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         }, onConflict: 'id')
         .select()
@@ -47,12 +50,17 @@ class ProfileRemoteDataSource {
     required String id,
     String? nickname,
     String? avatarUrl,
+    String? avatarEmoji,
+    bool clearAvatarEmoji = false,
     bool? onboardingCompleted,
   }) async {
     final updates = <String, dynamic>{};
     if (nickname != null) updates['nickname'] = nickname;
     if (avatarUrl != null) updates['avatar_url'] = avatarUrl;
-    if (onboardingCompleted != null) updates['onboarding_completed'] = onboardingCompleted;
+    if (avatarEmoji != null) updates['avatar_emoji'] = avatarEmoji;
+    if (clearAvatarEmoji) updates['avatar_emoji'] = null;
+    if (onboardingCompleted != null)
+      updates['onboarding_completed'] = onboardingCompleted;
     updates['updated_at'] = DateTime.now().toUtc().toIso8601String();
 
     final response = await _supabase.client
@@ -71,11 +79,14 @@ class ProfileRemoteDataSource {
     required Uint8List bytes,
     required String fileName,
   }) async {
-    final path = 'avatars/$userId/$fileName';
-    final tempFile = File('${Directory.systemTemp.path}/$fileName');
-    await tempFile.writeAsBytes(bytes);
-    await _supabase.client.storage.from('avatars').upload(path, tempFile);
-    await tempFile.delete();
+    final path = '$userId/$fileName';
+    await _supabase.client.storage
+        .from('avatars')
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(upsert: true),
+        );
     return _supabase.client.storage.from('avatars').getPublicUrl(path);
   }
 }

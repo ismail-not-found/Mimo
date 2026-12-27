@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mimo/core/services/supabase_service.dart';
+import 'package:mimo/core/services/offline_queue_service.dart';
 import 'package:mimo/data/datasources/auth_remote.dart';
 import 'package:mimo/data/datasources/invitation_remote.dart';
 import 'package:mimo/data/datasources/profile_remote.dart';
@@ -37,8 +38,7 @@ class AuthState {
   factory AuthState.authenticated({
     required User user,
     required Profile? profile,
-  }) =>
-      AuthState._(isSignedIn: true, user: user, profile: profile);
+  }) => AuthState._(isSignedIn: true, user: user, profile: profile);
 
   factory AuthState.unauthenticated() => const AuthState._();
 
@@ -49,13 +49,16 @@ class AuthState {
 class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
   final AuthRepository _repository;
   StreamSubscription? _subscription;
+  Timer? _refreshTimer;
 
-  AuthNotifier(this._repository)
-      : super(AsyncValue.data(AuthState.initial())) {
+  AuthNotifier(this._repository) : super(AsyncValue.data(AuthState.initial())) {
     _listenToAuthChanges();
+    _startTokenRefreshTimer();
   }
 
   void _listenToAuthChanges() {
+    if (!SupabaseService.isInitialized) return;
+
     _subscription = _repository.authStateChanges.listen((event) async {
       final session = event.session;
       if (session == null) {
@@ -65,8 +68,8 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
 
       final user = session.user;
       try {
-        final profile =
-            await ProfileRepository(ProfileRemoteDataSource()).getProfile(user.id);
+        final profile = await ProfileRepository(ProfileRemoteDataSource())
+            .getProfile(user.id);
         state = AsyncValue.data(
           AuthState.authenticated(user: user, profile: profile),
         );
@@ -75,7 +78,30 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
           AuthState.authenticated(user: user, profile: null),
         );
       }
+      unawaited(OfflineQueueService.instance.retryPending());
     });
+  }
+
+  /// Token'ı perikodik olarak yenileyen timer'ı başlatır (her 4 dakikada bir).
+  void _startTokenRefreshTimer() {
+    _stopTokenRefreshTimer();
+    _refreshTimer = Timer.periodic(const Duration(minutes: 4), (_) async {
+      if (!SupabaseService.isInitialized) return;
+      final isValid = SupabaseService().isSessionValid;
+      if (!isValid) {
+        final refreshed = await SupabaseService().refreshAuthSession();
+        if (!refreshed) {
+          // Yenileme başarısız oldu, oturumu temizle
+          signOut();
+        }
+      }
+    });
+  }
+
+  /// Token yenileme timer'ını durdurur.
+  void _stopTokenRefreshTimer() {
+    _refreshTimer?.cancel();
+    _refreshTimer = null;
   }
 
   User? get currentUser => state.value?.user;
@@ -98,9 +124,11 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
         msg.contains('token expired');
 
     if (isExpired) {
-      state = AsyncValue.data(AuthState.error(
-        'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.',
-      ));
+      state = AsyncValue.data(
+        AuthState.error(
+          'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.',
+        ),
+      );
       // Oturumu temizle
       signOut();
       return true;
@@ -109,10 +137,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
   }
 
   /// E-posta/şifre ile giriş yapar. Başarılı olunca true döner.
-  Future<bool> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> signIn({required String email, required String password}) async {
     if (!_isSupabaseReady()) return false;
     state = AsyncValue.data(AuthState.loading());
     try {
@@ -120,8 +145,8 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
       final user = _repository.currentUser;
       if (user != null) {
         try {
-          final profile =
-              await ProfileRepository(ProfileRemoteDataSource()).getProfile(user.id);
+          final profile = await ProfileRepository(ProfileRemoteDataSource())
+              .getProfile(user.id);
           state = AsyncValue.data(
             AuthState.authenticated(user: user, profile: profile),
           );
@@ -130,6 +155,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
             AuthState.authenticated(user: user, profile: null),
           );
         }
+        unawaited(OfflineQueueService.instance.retryPending());
       }
       return true;
     } on AuthException catch (e) {
@@ -143,10 +169,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
   }
 
   /// E-posta/şifre ile kayıt olur. Başarılı olunca true döner.
-  Future<bool> signUp({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> signUp({required String email, required String password}) async {
     if (!_isSupabaseReady()) return false;
     state = AsyncValue.data(AuthState.loading());
     try {
@@ -154,8 +177,8 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
       final user = _repository.currentUser;
       if (user != null) {
         try {
-          final profile =
-              await ProfileRepository(ProfileRemoteDataSource()).getProfile(user.id);
+          final profile = await ProfileRepository(ProfileRemoteDataSource())
+              .getProfile(user.id);
           state = AsyncValue.data(
             AuthState.authenticated(user: user, profile: profile),
           );
@@ -164,12 +187,15 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
             AuthState.authenticated(user: user, profile: null),
           );
         }
+        unawaited(OfflineQueueService.instance.retryPending());
         return true;
       } else {
         // Email confirmation gerekli (Supabase email confirmation açık ise)
-        state = AsyncValue.data(AuthState.error(
-          'Kayıt oluşturuldu. Lütfen e-posta adresinizi onaylayın ve giriş yapın.',
-        ));
+        state = AsyncValue.data(
+          AuthState.error(
+            'Kayıt oluşturuldu. Lütfen e-posta adresinizi onaylayın ve giriş yapın.',
+          ),
+        );
         return false;
       }
     } on AuthException catch (e) {
@@ -209,8 +235,47 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
     }
   }
 
+  Future<bool> updateNickname(String nickname) async {
+    final current = state.value;
+    final user = current?.user;
+    final existingProfile = current?.profile;
+    if (user == null || existingProfile == null) return false;
+    final normalized = nickname.trim();
+    if (normalized.length < 2 || normalized.length > 30) return false;
+    try {
+      final profile = await ProfileRepository(ProfileRemoteDataSource())
+          .updateProfile(id: user.id, nickname: normalized);
+      state = AsyncValue.data(
+        AuthState.authenticated(user: user, profile: profile),
+      );
+      return true;
+    } catch (e) {
+      state = AsyncValue.data(
+        AuthState.authenticated(user: user, profile: existingProfile),
+      );
+      return false;
+    }
+  }
+
+  Future<void> refreshProfile() async {
+    final user = currentUser;
+    if (user == null) return;
+    try {
+      final profile = await ProfileRepository(ProfileRemoteDataSource())
+          .getProfile(user.id);
+      state = AsyncValue.data(
+        AuthState.authenticated(user: user, profile: profile),
+      );
+    } catch (_) {
+      state = AsyncValue.data(
+        AuthState.authenticated(user: user, profile: null),
+      );
+    }
+  }
+
   @override
   void dispose() {
+    _stopTokenRefreshTimer();
     _subscription?.cancel();
     super.dispose();
   }
@@ -220,7 +285,7 @@ class AuthNotifier extends StateNotifier<AsyncValue<AuthState>> {
     if (SupabaseService.isInitialized) return true;
     state = AsyncValue.data(
       AuthState.error(
-        'Supabase yapılandırılmadı. Lütfen SUPABASE_URL ve SUPABASE_ANON_KEY ortam değişkenlerini tanımlayın ve uygulamayı yeniden başlatın.',
+        'Supabase yapılandırması geçersiz. Proje URL’sini ve publishable key değerini kontrol edip uygulamayı yeniden başlatın.',
       ),
     );
     return false;
@@ -246,8 +311,8 @@ final pairingRepositoryProvider = Provider<PairingRepository>((ref) {
 
 final authNotifierProvider =
     StateNotifierProvider<AuthNotifier, AsyncValue<AuthState>>((ref) {
-  return AuthNotifier(ref.watch(authRepositoryProvider));
-});
+      return AuthNotifier(ref.watch(authRepositoryProvider));
+    });
 
 /// Mevcut kullanıcı ID'si provider'ı (profile_page'da kullanılır).
 final currentUserIdProvider = Provider<String?>((ref) {

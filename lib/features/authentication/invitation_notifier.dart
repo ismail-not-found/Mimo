@@ -30,22 +30,12 @@ class InvitationNotifier extends StateNotifier<AsyncValue<List<Invitation>>> {
     }
   }
 
-  /// Kullanıcının gelen (henüz atanmamış) bekleyen davetleri yükler.
-  Future<void> loadPendingInvitations() async {
-    state = const AsyncValue.loading();
-    try {
-      final invitations = await _repository.getPendingInvitationsForInvitee();
-      state = AsyncValue.data(invitations);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
-  }
-
   /// Yeni bir davet kodu oluşturur.
   Future<void> createInvitation({
     required String code,
     required DateTime expiresAt,
   }) async {
+    final previous = state.value ?? const <Invitation>[];
     state = const AsyncValue.loading();
     try {
       final inviterId = _inviterId;
@@ -55,7 +45,7 @@ class InvitationNotifier extends StateNotifier<AsyncValue<List<Invitation>>> {
         code: code,
         expiresAt: expiresAt,
       );
-      state = AsyncValue.data([...state.value ?? [], invitation]);
+      state = AsyncValue.data([...previous, invitation]);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
     }
@@ -71,12 +61,14 @@ class InvitationNotifier extends StateNotifier<AsyncValue<List<Invitation>>> {
     required String invitationId,
     required String inviteeId,
   }) async {
+    final previous = state.value ?? const <Invitation>[];
     state = const AsyncValue.loading();
     try {
       await _repository.acceptInvitation(
         invitationId: invitationId,
         inviteeId: inviteeId,
       );
+      state = AsyncValue.data(previous);
     } catch (e, st) {
       state = AsyncValue.error(e, st);
     }
@@ -84,15 +76,22 @@ class InvitationNotifier extends StateNotifier<AsyncValue<List<Invitation>>> {
 
   /// Daveti reddeder.
   Future<void> rejectInvitation(String invitationId) async {
+    final previous = state.value ?? const <Invitation>[];
+    state = const AsyncValue.loading();
     try {
       await _repository.rejectInvitation(invitationId);
+      state = AsyncValue.data(
+        previous.where((invitation) => invitation.id != invitationId).toList(),
+      );
     } catch (e, st) {
       state = AsyncValue.error(e, st);
     }
   }
 }
 
-final invitationNotifierProvider = StateNotifierProvider<
-    InvitationNotifier, AsyncValue<List<Invitation>>>((ref) {
-  return InvitationNotifier(ref.watch(pairingRepositoryProvider));
-});
+final invitationNotifierProvider =
+    StateNotifierProvider<InvitationNotifier, AsyncValue<List<Invitation>>>((
+      ref,
+    ) {
+      return InvitationNotifier(ref.watch(pairingRepositoryProvider));
+    });

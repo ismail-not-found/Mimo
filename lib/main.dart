@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/core/services/connectivity_service.dart';
 import 'package:mimo/core/services/notification_service.dart';
@@ -12,6 +12,7 @@ import 'package:mimo/core/routing/app_router.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('tr_TR');
 
   // Hive'i başlat (offline kuyruk için)
   await Hive.initFlutter();
@@ -19,7 +20,8 @@ void main() async {
   // Offline kuyruğu servisini başlat
   await OfflineQueueService.instance.init();
 
-  // Supabase'i başlat (placeholder değerler ile, kullanıcı kendi credentials'ını ekleyecek)
+  // Supabase'i başlat (placeholder değerle
+  //r ile, kullanıcı kendi credentials'ını ekleyecek)
   try {
     await SupabaseService.initialize();
   } on SupabaseConfigMissingException catch (e) {

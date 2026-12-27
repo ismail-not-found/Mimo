@@ -1,246 +1,242 @@
-/// Mimo — Profil ekranı (/profile).
-/// Koyu tema: avatar, widget/davet ayarları, bağlantılarım, koparma onayı.
 import 'package:flutter/material.dart';
-import 'package:mimo/core/components/circle_icon_button.dart';
-import 'package:mimo/core/components/grouped_card.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mimo/core/components/initial_avatar.dart';
 import 'package:mimo/core/components/pill_button.dart';
-import 'package:mimo/core/components/section_header.dart';
 import 'package:mimo/core/constants/app_constants.dart';
-import 'package:mimo/core/theme/app_theme.dart';
-import 'package:go_router/go_router.dart';
+import 'package:mimo/features/authentication/auth_provider.dart';
+import 'package:mimo/features/pairing/pairing_provider.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authNotifierProvider).value;
+    final profile = auth?.profile;
+    final userId = auth?.user?.id;
+    final connections = userId == null
+        ? null
+        : ref.watch(connectedPeopleProvider(userId));
+    final nickname = profile?.nickname ?? 'Profil';
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ListView(
           padding: const EdgeInsets.all(AppDimens.pagePadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header: "Profil" + connect-friend butonu
-              Padding(
-                padding: const EdgeInsets.only(
-                  bottom: AppDimens.spacingL,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Profil',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Profil',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                IconButton(
+                  tooltip: 'Bağlantılar',
+                  onPressed: () => context.go(AppRoutes.connectFriend),
+                  icon: const Icon(Icons.group_add_outlined),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppDimens.spacingL),
+            Row(
+              children: [
+                _ProfileAvatar(
+                  nickname: nickname,
+                  avatarUrl: profile?.avatarUrl,
+                  avatarEmoji: profile?.avatarEmoji,
+                ),
+                const SizedBox(width: AppDimens.spacingL),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nickname,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
-                    ),
-                    CircleIconButton(
-                      icon: Icons.group,
-                      onPressed: () => context.go(AppRoutes.connectFriend),
-                    ),
-                  ],
+                      Text(
+                        auth?.user?.email ?? '',
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-
-              const SizedBox(height: AppDimens.spacingL),
-
-              // Avatar + isim + kullanıcı adı + Düzenle butonu
-              Row(
-                children: [
-                  InitialAvatar(
-                    name: 'Defne Yılmaz',
-                    size: AppDimens.avatarLarge,
-                  ),
-                  const SizedBox(width: AppDimens.spacingL),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'Defne Yılmaz',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          '@defne',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  PillButton(
-                    text: 'Düzenle',
-                    variant: PillButtonVariant.surface,
-                    height: 40,
-                    onPressed: () {},
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: AppDimens.spacingL),
-
-              // --- Widget ve Davet ---
-              SectionHeader(
-                title: 'Widget ve Davet',
-              ),
-
-              const SizedBox(height: AppDimens.spacingM),
-
-              GroupedCard(
-                child: Column(
-                  children: [
-                    _ProfileRow(
-                      icon: Icons.grid_view,
-                      title: 'Ana Ekran Widget\'ı',
-                      value: 'Etkin',
-                    ),
-                    const Divider(
-                      color: AppColors.divider,
-                      height: 1,
-                      indent: 80,
-                    ),
-                    _ProfileRow(
-                      icon: Icons.book,
-                      title: 'Widget Kurulum Rehberi',
-                      value: 'Nasıl eklenir?',
-                    ),
-                    const Divider(
-                      color: AppColors.divider,
-                      height: 1,
-                      indent: 80,
-                    ),
-                    _ProfileRow(
-                      icon: Icons.copy,
-                      title: 'Davet Kodum',
-                      value: 'MIMO-4829',
-                    ),
-                  ],
+                TextButton(
+                  onPressed: profile == null
+                      ? null
+                      : () => _editNickname(context, ref, nickname),
+                  child: const Text('Düzenle'),
                 ),
-              ),
-
-              const SizedBox(height: AppDimens.spacingL),
-
-              // --- Bağlantılarım ---
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              ],
+            ),
+            const SizedBox(height: AppDimens.spacingXl),
+            _SectionCard(
+              title: 'Ana ekran widget’ı',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Bağlantılarım',
+                    'Son gelen notu telefonunun ana ekranında görmek için Mimo widget’ını ekle.',
                     style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: AppColors.textSecondary,
+                      height: 1.5,
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => context.go(AppRoutes.connectFriend),
-                    child: const Text(
-                      'Bağlantılar',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
-                    ),
+                  const SizedBox(height: AppDimens.spacingM),
+                  TextButton.icon(
+                    onPressed: () => _showWidgetHelp(context),
+                    icon: const Icon(Icons.help_outline),
+                    label: const Text('Widget nasıl eklenir?'),
                   ),
                 ],
               ),
-
-              const SizedBox(height: AppDimens.spacingM),
-
-              GroupedCard(
-                child: Column(
-                  children: [
-                    _ConnectionRow(
-                      name: 'Kerem',
-                      since: '14 Şubat',
-                      onRemove: () => _showRemoveDialog(context, 'Kerem'),
-                    ),
-                    const Divider(
-                      color: AppColors.divider,
-                      height: 1,
-                      indent: 80,
-                    ),
-                    _ConnectionRow(
-                      name: 'Zeynep',
-                      since: '2 Mart',
-                      onRemove: () => _showRemoveDialog(context, 'Zeynep'),
-                    ),
-                    const Divider(
-                      color: AppColors.divider,
-                      height: 1,
-                      indent: 80,
-                    ),
-                    _ConnectionRow(
-                      name: 'Mert',
-                      since: '19 Mayıs',
-                      onRemove: () => _showRemoveDialog(context, 'Mert'),
-                    ),
-                  ],
+            ),
+            const SizedBox(height: AppDimens.spacingL),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Bağlantılarım',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
+                TextButton(
+                  onPressed: () => context.go(AppRoutes.connectFriend),
+                  child: const Text('Yönet'),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppDimens.spacingS),
+            if (connections == null)
+              const _InfoCard('Bağlantıları görmek için oturum aç.')
+            else
+              connections.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, _) => _InfoCard(
+                  'Bağlantılar yüklenemedi.',
+                  action: TextButton(
+                    onPressed: () {
+                      if (userId != null) {
+                        ref.invalidate(connectedPeopleProvider(userId));
+                      }
+                    },
+                    child: const Text('Yeniden dene'),
+                  ),
+                ),
+                data: (people) => people.isEmpty
+                    ? const _InfoCard('Henüz aktif bağlantın yok.')
+                    : Column(
+                        children: people
+                            .map(
+                              (person) => Card(
+                                color: AppColors.surface,
+                                child: ListTile(
+                                  leading: InitialAvatar(
+                                    name: person.nickname,
+                                    size: AppDimens.avatarChip,
+                                  ),
+                                  title: Text(person.nickname),
+                                  subtitle: Text(
+                                    'Bağlanma tarihi: ${person.relationship.createdAt.toLocal().day}/${person.relationship.createdAt.toLocal().month}/${person.relationship.createdAt.toLocal().year}',
+                                  ),
+                                  trailing: const Icon(
+                                    Icons.chevron_right,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  onTap: () => context.push(
+                                    '/create?recipientId=${person.userId}',
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
               ),
-
-              const SizedBox(height: AppDimens.spacingL),
-            ],
-          ),
+            const SizedBox(height: AppDimens.spacingXl),
+            PillButton(
+              text: 'Oturumu kapat',
+              variant: PillButtonVariant.danger,
+              icon: Icons.logout,
+              onPressed: () async {
+                await ref.read(authNotifierProvider.notifier).signOut();
+                if (context.mounted) context.go(AppRoutes.welcome);
+              },
+            ),
+          ],
         ),
       ),
     );
   }
 
-  void _showRemoveDialog(BuildContext context, String name) {
-    showDialog(
+  Future<void> _editNickname(
+    BuildContext context,
+    WidgetRef ref,
+    String currentNickname,
+  ) async {
+    final controller = TextEditingController(text: currentNickname);
+    final value = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimens.radiusCard),
-        ),
-        title: const Text(
-          'Bağlantıyı Kopar',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        content: Text(
-          '$name ile bağlantınızı koparmak istediğinize emin misiniz?',
-          style: TextStyle(
-            fontSize: 14,
-            color: AppColors.textSecondary,
-          ),
+        title: const Text('Takma adı düzenle'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 30,
+          decoration: const InputDecoration(labelText: 'Takma ad'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Vazgeç',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-              ),
-            ),
+            child: const Text('Vazgeç'),
           ),
-          PillButton(
-            text: 'Bağlantıyı Kopar',
-            variant: PillButtonVariant.danger,
-            height: 40,
-            onPressed: () {
-              Navigator.pop(context);
-            },
+          TextButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null || !context.mounted) return;
+    final success = await ref
+        .read(authNotifierProvider.notifier)
+        .updateNickname(value);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success ? 'Profil güncellendi.' : 'Takma ad güncellenemedi.',
+        ),
+      ),
+    );
+  }
+
+  void _showWidgetHelp(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Mimo widget’ı'),
+        content: const Text(
+          'Ana ekranda boş bir alana uzun bas. Widget’lar bölümünden Mimo’yu seçip ekle. Widget listesinde Mimo görünmüyorsa uygulamayı bir kez açıp tekrar dene.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Tamam'),
           ),
         ],
       ),
@@ -248,122 +244,84 @@ class ProfilePage extends StatelessWidget {
   }
 }
 
-class _ProfileRow extends StatelessWidget {
-  const _ProfileRow({
-    required this.icon,
-    required this.title,
-    required this.value,
+class _ProfileAvatar extends StatelessWidget {
+  const _ProfileAvatar({
+    required this.nickname,
+    this.avatarUrl,
+    this.avatarEmoji,
   });
-
-  final IconData icon;
-  final String title;
-  final String value;
+  final String nickname;
+  final String? avatarUrl;
+  final String? avatarEmoji;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppDimens.spacingL,
-        vertical: AppDimens.spacingXs,
-      ),
-      leading: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: AppColors.iconTile,
-          borderRadius: BorderRadius.circular(AppDimens.radiusInput),
-        ),
-        child: Icon(
-          icon,
-          color: AppColors.textPrimary,
-          size: 20,
-        ),
-      ),
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
-        ),
-      ),
-      trailing: Text(
-        value,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-          color: AppColors.textSecondary,
-        ),
-      ),
+    if (avatarUrl == null || avatarUrl!.isEmpty) {
+      if (avatarEmoji != null && avatarEmoji!.isNotEmpty) {
+        return CircleAvatar(
+          radius: AppDimens.avatarLarge / 2,
+          backgroundColor: AppColors.surfaceRaised,
+          child: Text(avatarEmoji!, style: const TextStyle(fontSize: 38)),
+        );
+      }
+      return InitialAvatar(name: nickname, size: AppDimens.avatarLarge);
+    }
+    return CircleAvatar(
+      radius: AppDimens.avatarLarge / 2,
+      backgroundColor: AppColors.surfaceRaised,
+      backgroundImage: NetworkImage(avatarUrl!),
     );
   }
 }
 
-class _ConnectionRow extends StatelessWidget {
-  const _ConnectionRow({
-    required this.name,
-    required this.since,
-    required this.onRemove,
-  });
-
-  final String name;
-  final String since;
-  final VoidCallback onRemove;
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.title, required this.child});
+  final String title;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppDimens.spacingL,
-        vertical: AppDimens.spacingXs,
-      ),
-      leading: InitialAvatar(
-        name: name,
-        size: 40,
-      ),
-      title: Text(
-        name,
-        style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(AppDimens.spacingL),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppDimens.radiusCard),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
         ),
-      ),
-      subtitle: Text(
-        '$since\'ten beri bağlı',
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w400,
-          color: AppColors.textSecondary,
-        ),
-      ),
-      trailing: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.dangerSoft,
-          borderRadius: BorderRadius.circular(AppDimens.radiusFull),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.close,
-              size: 16,
-              color: AppColors.danger,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              'Bağlantıyı Kopar',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.danger,
-              ),
-            ),
-          ],
-        ),
-      ),
-      onTap: onRemove,
-    );
-  }
+        const SizedBox(height: AppDimens.spacingM),
+        child,
+      ],
+    ),
+  );
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard(this.message, {this.action});
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(AppDimens.spacingL),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppDimens.radiusCard),
+    ),
+    child: Column(
+      children: [
+        Text(message, style: const TextStyle(color: AppColors.textSecondary)),
+        if (action != null) action!,
+      ],
+    ),
+  );
 }

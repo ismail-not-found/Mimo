@@ -8,21 +8,21 @@ part of 'relationship.dart';
 
 Relationship _$RelationshipFromJson(Map<String, dynamic> json) => Relationship(
   id: json['id'] as String,
-  userAId: json['userAId'] as String,
-  userBId: json['userBId'] as String,
+  userAId: json['user_a_id'] as String,
+  userBId: json['user_b_id'] as String,
   status: $enumDecode(_$RelationshipStatusEnumMap, json['status']),
-  createdAt: DateTime.parse(json['createdAt'] as String),
-  updatedAt: DateTime.parse(json['updatedAt'] as String),
+  createdAt: DateTime.parse(json['created_at'] as String),
+  updatedAt: DateTime.parse(json['updated_at'] as String),
 );
 
 Map<String, dynamic> _$RelationshipToJson(Relationship instance) =>
     <String, dynamic>{
       'id': instance.id,
-      'userAId': instance.userAId,
-      'userBId': instance.userBId,
+      'user_a_id': instance.userAId,
+      'user_b_id': instance.userBId,
       'status': _$RelationshipStatusEnumMap[instance.status]!,
-      'createdAt': instance.createdAt.toIso8601String(),
-      'updatedAt': instance.updatedAt.toIso8601String(),
+      'created_at': instance.createdAt.toIso8601String(),
+      'updated_at': instance.updatedAt.toIso8601String(),
     };
 
 const _$RelationshipStatusEnumMap = {

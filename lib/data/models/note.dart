@@ -62,15 +62,23 @@ DeliveryStatus deliveryStatusFromString(String s) {
 @JsonSerializable()
 class Note {
   final String id;
+  @JsonKey(name: 'sender_id')
   final String senderId;
+  @JsonKey(name: 'recipient_id')
   final String recipientId;
   final NoteType type;
   final String? content;
+  @JsonKey(name: 'image_url')
   final String? imageUrl;
+  @JsonKey(name: 'expiration_date')
   final DateTime? expirationDate;
+  @JsonKey(name: 'delivery_status')
   final DeliveryStatus deliveryStatus;
+  @JsonKey(name: 'created_at')
   final DateTime createdAt;
+  @JsonKey(name: 'delivered_at')
   final DateTime? deliveredAt;
+  @JsonKey(name: 'seen_at')
   final DateTime? seenAt;
 
   Note({
@@ -89,6 +97,24 @@ class Note {
 
   factory Note.fromJson(Map<String, dynamic> json) => _$NoteFromJson(json);
   Map<String, dynamic> toJson() => _$NoteToJson(this);
+
+  Note copyWith({
+    String? imageUrl,
+    bool clearImageUrl = false,
+    DeliveryStatus? deliveryStatus,
+  }) => Note(
+    id: id,
+    senderId: senderId,
+    recipientId: recipientId,
+    type: type,
+    content: content,
+    imageUrl: clearImageUrl ? null : imageUrl ?? this.imageUrl,
+    expirationDate: expirationDate,
+    deliveryStatus: deliveryStatus ?? this.deliveryStatus,
+    createdAt: createdAt,
+    deliveredAt: deliveredAt,
+    seenAt: seenAt,
+  );
 
   bool get isSent => deliveryStatus == DeliveryStatus.sent;
   bool get isDelivered => deliveryStatus == DeliveryStatus.delivered;

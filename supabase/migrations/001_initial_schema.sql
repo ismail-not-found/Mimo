@@ -18,10 +18,12 @@ create table relationships (
   status text not null default 'pending' check (status in ('pending', 'active', 'disconnected', 'blocked')),
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   updated_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  -- Aynı iki kullanıcı arasında sadece bir kayıt olabilir (sırasız)
-  constraint unique_relationship unique (least(user_a_id, user_b_id), greatest(user_a_id, user_b_id)),
   constraint not_self_connection check (user_a_id <> user_b_id)
 );
+
+-- Aynı iki kullanıcı arasında, sırasından bağımsız tek ilişki bulunabilir.
+create unique index unique_relationship
+  on relationships (least(user_a_id, user_b_id), greatest(user_a_id, user_b_id));
 
 -- 3. invitations — Davet kodları / bağlantıları
 create table invitations (

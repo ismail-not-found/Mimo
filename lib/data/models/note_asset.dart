@@ -30,9 +30,13 @@ AssetType assetTypeFromString(String s) {
 @JsonSerializable()
 class NoteAsset {
   final String id;
+  @JsonKey(name: 'note_id')
   final String noteId;
+  @JsonKey(name: 'asset_url')
   final String assetUrl;
+  @JsonKey(name: 'asset_type')
   final AssetType assetType;
+  @JsonKey(name: 'created_at')
   final DateTime createdAt;
 
   NoteAsset({
@@ -43,6 +47,7 @@ class NoteAsset {
     required this.createdAt,
   });
 
-  factory NoteAsset.fromJson(Map<String, dynamic> json) => _$NoteAssetFromJson(json);
+  factory NoteAsset.fromJson(Map<String, dynamic> json) =>
+      _$NoteAssetFromJson(json);
   Map<String, dynamic> toJson() => _$NoteAssetToJson(this);
 }

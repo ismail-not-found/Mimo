@@ -1,23 +1,27 @@
-/// Mimo — Connect Friend ekranı (/connect-friend).
-/// Koyu tema: davet kodu, kod girişi, aktif bağlantılar.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mimo/core/components/initial_avatar.dart';
 import 'package:mimo/core/components/pill_button.dart';
-import 'package:mimo/core/components/section_header.dart';
 import 'package:mimo/core/constants/app_constants.dart';
-import 'package:mimo/core/theme/app_theme.dart';
-import 'package:go_router/go_router.dart';
+import 'package:mimo/features/authentication/auth_provider.dart';
+import 'package:mimo/features/note_delivery/note_provider.dart';
+import 'package:mimo/features/pairing/pairing_provider.dart';
+import 'package:uuid/uuid.dart';
 
-class ConnectFriendScreen extends StatefulWidget {
+class ConnectFriendScreen extends ConsumerStatefulWidget {
   const ConnectFriendScreen({super.key});
 
   @override
-  State<ConnectFriendScreen> createState() => _ConnectFriendScreenState();
+  ConsumerState<ConnectFriendScreen> createState() =>
+      _ConnectFriendScreenState();
 }
 
-class _ConnectFriendScreenState extends State<ConnectFriendScreen> {
+class _ConnectFriendScreenState extends ConsumerState<ConnectFriendScreen> {
   final _codeController = TextEditingController();
-  String _selectedConnection = 'Kerem';
+  String? _createdCode;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -27,337 +31,317 @@ class _ConnectFriendScreenState extends State<ConnectFriendScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final userId = ref.watch(currentUserIdProvider);
+    final connections = userId == null
+        ? null
+        : ref.watch(connectedPeopleProvider(userId));
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: ListView(
           padding: const EdgeInsets.all(AppDimens.pagePadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header: "Bağlantılar"
-              const Padding(
-                padding: EdgeInsets.only(bottom: AppDimens.spacingL),
-                child: Text(
-                  'Bağlantılar',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-
-              // --- Davet kartı ---
-              Container(
-                padding: const EdgeInsets.all(AppDimens.spacingL),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppDimens.radiusCard),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Senin Davet Kodun',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w400,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.background,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.group,
-                            color: AppColors.textPrimary,
-                            size: 20,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppDimens.spacingS),
-                    const Text(
-                      'MIMO-4829',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    const SizedBox(height: AppDimens.spacingM),
-                    const Text(
-                      'Sevdiğin biriyle yalnızca ikinize özel bir el yazısı not alanı açmak için kodunu paylaş.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.textSecondary,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: AppDimens.spacingL),
-                    // İki buton: Kodu Kopyala + Paylaş
-                    Row(
-                      children: [
-                        Expanded(
-                          child: PillButton(
-                            text: 'Kodu Kopyala',
-                            variant: PillButtonVariant.primary,
-                            onPressed: () {},
-                            icon: Icons.copy,
-                          ),
-                        ),
-                        const SizedBox(width: AppDimens.spacingM),
-                        SizedBox(
-                          width: double.infinity,
-                          child: PillButton(
-                            text: 'Paylaş',
-                            variant: PillButtonVariant.outline,
-                            onPressed: () {},
-                            icon: Icons.share,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: AppDimens.spacingL),
-
-              // --- Davet Kodu Gir ---
-              const Text(
-                'Davet Kodu Gir',
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(bottom: AppDimens.spacingL),
+              child: Text(
+                'Bağlantılar',
                 style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: AppDimens.spacingM),
-              Row(
+            ),
+            _sectionCard(
+              title: 'Davet kodun',
+              description: 'Kodunu paylaş. Davet edilen kişi kodu uygulamada girerek sana bağlanabilir.',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_createdCode != null) ...[
+                    SelectableText(
+                      _createdCode!,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: AppDimens.spacingM),
+                    SizedBox(
+                      width: double.infinity,
+                      child: PillButton(
+                        text: 'Kodu kopyala',
+                        variant: PillButtonVariant.surface,
+                        icon: Icons.copy,
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: _createdCode!),
+                          );
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Kod kopyalandı.')),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                  ] else
+                    SizedBox(
+                      width: double.infinity,
+                      child: PillButton(
+                        text: _isLoading
+                            ? 'Oluşturuluyor…'
+                            : 'Davet kodu oluştur',
+                        icon: Icons.add_link,
+                        onPressed: _isLoading ? null : _createInvitation,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppDimens.spacingL),
+            _sectionCard(
+              title: 'Davet kodu gir',
+              description: 'Sana gönderilen Mimo kodunu buraya yaz.',
+              child: Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _codeController,
                       textCapitalization: TextCapitalization.characters,
-                      decoration: InputDecoration(
-                        hintText: 'Örn. MIMO-1234',
-                        prefixIcon: const Icon(Icons.vpn_key_rounded, size: 20),
-                        filled: true,
-                        fillColor: AppColors.surface,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AppDimens.spacingL,
-                          vertical: AppDimens.spacingM,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(
-                            AppDimens.radiusInput,
-                          ),
-                          borderSide: BorderSide(
-                            color: AppColors.divider,
-                            width: 1.5,
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(
-                            AppDimens.radiusInput,
-                          ),
-                          borderSide: BorderSide(
-                            color: AppColors.divider,
-                            width: 1.5,
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(
-                            AppDimens.radiusInput,
-                          ),
-                          borderSide: BorderSide(
-                            color: AppColors.primary,
-                            width: 2,
-                          ),
-                        ),
+                      decoration: const InputDecoration(
+                        hintText: 'MIMO-XXXXXXXX',
+                        prefixIcon: Icon(Icons.vpn_key_outlined),
                       ),
+                      onSubmitted: (_) => _acceptCode(),
                     ),
                   ),
-                  const SizedBox(width: AppDimens.spacingM),
+                  const SizedBox(width: AppDimens.spacingS),
                   SizedBox(
-                    height: AppDimens.buttonHeight,
+                    width: 92,
                     child: PillButton(
-                      text: 'Bağlan',
-                      variant: PillButtonVariant.surface,
-                      onPressed: () {},
+                      text: 'Devam',
+                      variant: PillButtonVariant.primary,
+                      onPressed: _isLoading ? null : _acceptCode,
                     ),
                   ),
                 ],
               ),
-
-              const SizedBox(height: AppDimens.spacingL),
-
-              // --- Aktif Bağlantılar ---
-              SectionHeader(
-                title: 'Aktif Bağlantılar',
-                trailing: const Text(
-                  '3 kişi',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: AppDimens.spacingM),
-
-              // Bağlantı satırları
-              Column(
-                children: [
-                  _ConnectionRow(
-                    name: 'Kerem',
-                    subtitle: 'Ana ekran widget\'ı açık · Bugün, 14:20',
-                    isSelected: true,
-                    hasUnread: true,
-                    onTap: () {
-                      setState(() => _selectedConnection = 'Kerem');
-                    },
-                  ),
-                  _ConnectionRow(
-                    name: 'Zeynep',
-                    subtitle: 'Ana ekran widget\'ı açık · 10 Haziran',
-                    isSelected: false,
-                    hasUnread: false,
-                    onTap: () {
-                      setState(() => _selectedConnection = 'Zeynep');
-                    },
-                  ),
-                  _ConnectionRow(
-                    name: 'Mert',
-                    subtitle: 'Widget henüz eklenmedi · 8 Haziran',
-                    isSelected: false,
-                    hasUnread: false,
-                    onTap: () {
-                      setState(() => _selectedConnection = 'Mert');
-                    },
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ConnectionRow extends StatelessWidget {
-  const _ConnectionRow({
-    required this.name,
-    required this.subtitle,
-    required this.isSelected,
-    required this.hasUnread,
-    required this.onTap,
-  });
-
-  final String name;
-  final String subtitle;
-  final bool isSelected;
-  final bool hasUnread;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isSelected ? AppColors.primarySoft : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppDimens.radiusCard),
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppDimens.spacingL,
-          vertical: AppDimens.spacingXs,
-        ),
-        onTap: onTap,
-        leading: Stack(
-          children: [
-            InitialAvatar(
-              name: name,
-              size: AppDimens.avatarMedium,
             ),
-            if (hasUnread)
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: AppColors.unreadOnPrimary,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.background,
-                      width: 2,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        title: Row(
-          children: [
-            Text(
-              name,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            if (isSelected) ...[
-              const SizedBox(width: AppDimens.spacingS),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppDimens.spacingS,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(AppDimens.radiusFull),
-                ),
-                child: const Text(
-                  'Seçili',
+            const SizedBox(height: AppDimens.spacingL),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Aktif bağlantılar',
                   style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
                   ),
                 ),
+                Text(
+                  connections?.valueOrNull?.length.toString() ?? '',
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppDimens.spacingM),
+            if (connections == null)
+              const _EmptyState('Bağlantıları görmek için giriş yap.')
+            else
+              connections.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, _) => _RetryState(
+                  message: 'Bağlantılar yüklenemedi.',
+                  onRetry: () {
+                    if (userId != null) {
+                      ref.invalidate(connectedPeopleProvider(userId));
+                    }
+                  },
+                ),
+                data: (people) => people.isEmpty
+                    ? const _EmptyState('Henüz aktif bir bağlantın yok.')
+                    : Column(
+                        children: people
+                            .map(
+                              (person) => Card(
+                                color: AppColors.surface,
+                                child: ListTile(
+                                  leading: InitialAvatar(
+                                    name: person.nickname,
+                                    size: AppDimens.avatarMedium,
+                                  ),
+                                  title: Text(person.nickname),
+                                  subtitle: Text(
+                                    'Bağlandı: ${person.relationship.createdAt.toLocal().day}/${person.relationship.createdAt.toLocal().month}/${person.relationship.createdAt.toLocal().year}',
+                                  ),
+                                  trailing: IconButton(
+                                    tooltip: 'Bağlantıyı kes',
+                                    icon: const Icon(
+                                      Icons.link_off,
+                                      color: AppColors.danger,
+                                    ),
+                                    onPressed: () =>
+                                        _disconnect(person.relationship.id),
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
               ),
-            ],
           ],
-        ),
-        subtitle: Text(
-          subtitle,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w400,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        trailing: const Icon(
-          Icons.chevron_right,
-          color: AppColors.textSecondary,
-          size: 20,
         ),
       ),
     );
   }
+
+  Widget _sectionCard({
+    required String title,
+    required String description,
+    required Widget child,
+  }) => Container(
+    padding: const EdgeInsets.all(AppDimens.spacingL),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppDimens.radiusCard),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: AppDimens.spacingS),
+        Text(
+          description,
+          style: const TextStyle(color: AppColors.textSecondary, height: 1.45),
+        ),
+        const SizedBox(height: AppDimens.spacingL),
+        child,
+      ],
+    ),
+  );
+
+  Future<void> _createInvitation() async {
+    final userId = ref.read(currentUserIdProvider);
+    if (userId == null) return;
+    setState(() => _isLoading = true);
+    try {
+      final code =
+          'MIMO-${const Uuid().v4().replaceAll('-', '').substring(0, 8).toUpperCase()}';
+      final invitation = await ref
+          .read(pairingRepositoryProvider)
+          .createInvitation(
+            inviterId: userId,
+            code: code,
+            expiresAt: DateTime.now().add(const Duration(days: 7)),
+          );
+      if (!mounted) return;
+      setState(() => _createdCode = invitation.code);
+    } catch (_) {
+      _showMessage('Davet kodu oluşturulamadı. Tekrar dene.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _acceptCode() async {
+    final code = _codeController.text.trim().toUpperCase();
+    if (code.isEmpty) {
+      _showMessage('Davet kodunu yaz.');
+      return;
+    }
+    setState(() => _isLoading = true);
+    try {
+      final invitation = await ref
+          .read(pairingRepositoryProvider)
+          .getInvitationByCode(code);
+      if (invitation == null || invitation.isExpired) {
+        _showMessage('Davet kodu bulunamadı veya süresi dolmuş.');
+        return;
+      }
+      if (!mounted) return;
+      context.go('/invitation/${Uri.encodeComponent(code)}');
+    } catch (_) {
+      _showMessage(
+        'Davet kodu doğrulanamadı. Bağlantını kontrol edip tekrar dene.',
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _disconnect(String relationshipId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Bağlantıyı kes?'),
+        content: const Text('Bu kişiyle not paylaşımı durdurulacak.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Bağlantıyı kes'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final success = await ref
+        .read(pairingNotifierProvider.notifier)
+        .disconnect(relationshipId);
+    final userId = ref.read(currentUserIdProvider);
+    if (success && userId != null) {
+      ref.invalidate(connectedPeopleProvider(userId));
+      ref.invalidate(userNotesProvider(userId));
+      ref.invalidate(noteFeedProvider(userId));
+    }
+    _showMessage(success ? 'Bağlantı kesildi.' : 'Bağlantı kesilemedi.');
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState(this.message);
+  final String message;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(AppDimens.spacingL),
+    child: Text(
+      message,
+      textAlign: TextAlign.center,
+      style: const TextStyle(color: AppColors.textSecondary),
+    ),
+  );
+}
+
+class _RetryState extends StatelessWidget {
+  const _RetryState({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Text(message, style: const TextStyle(color: AppColors.textSecondary)),
+      TextButton(onPressed: onRetry, child: const Text('Yeniden dene')),
+    ],
+  );
 }

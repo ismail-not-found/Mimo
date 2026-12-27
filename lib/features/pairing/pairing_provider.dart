@@ -3,39 +3,66 @@ library pairing_provider;
 /// Mimo — Pairing state management (Riverpod).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mimo/data/repositories/pairing_repository.dart';
-import 'package:mimo/data/datasources/relationship_remote.dart';
-import 'package:mimo/data/datasources/invitation_remote.dart';
 import 'package:mimo/data/models/relationship.dart';
 import 'package:mimo/data/models/invitation.dart';
-
-/// Pairing repository provider.
-final pairingRepositoryProvider = Provider<PairingRepository>((ref) {
-  return PairingRepository(
-    relationshipRemote: RelationshipRemoteDataSource(),
-    invitationRemote: InvitationRemoteDataSource(),
-  );
-});
+import 'package:mimo/data/models/profile.dart';
+import 'package:mimo/data/datasources/profile_remote.dart';
+import 'package:mimo/data/datasources/relationship_remote.dart';
+import 'package:mimo/features/authentication/auth_provider.dart';
 
 /// Kullanıcının ilişkileri provider'ı.
-final relationshipsProvider = StreamProvider.family<List<Relationship>, String>((ref, userId) async* {
-  // Supabase Realtime yerine şu an polling ile basit bir stream
-  final repo = ref.watch(pairingRepositoryProvider);
-  final relationships = await repo.getRelationships(userId);
-  yield relationships;
-});
+final relationshipsProvider = StreamProvider.family<List<Relationship>, String>(
+  (ref, userId) {
+    return RelationshipRemoteDataSource().subscribeToRelationships(userId);
+  },
+);
+
+final connectedPeopleProvider =
+    StreamProvider.family<List<ConnectedPerson>, String>((ref, userId) {
+      return ref.watch(relationshipsProvider(userId).stream).asyncMap((
+        relationships,
+      ) async {
+        final active = relationships.where((r) => r.isActive).toList();
+        final profileRemote = ProfileRemoteDataSource();
+        return Future.wait(
+          active.map((relationship) async {
+            final otherUserId = relationship.otherUserId(userId);
+            Profile? profile;
+            try {
+              profile = await profileRemote.getProfile(otherUserId);
+            } catch (_) {
+              profile = null;
+            }
+            return ConnectedPerson(
+              currentUserId: userId,
+              relationship: relationship,
+              profile: profile,
+            );
+          }),
+        );
+      });
+    });
+
+class ConnectedPerson {
+  const ConnectedPerson({
+    required this.currentUserId,
+    required this.relationship,
+    required this.profile,
+  });
+
+  final String currentUserId;
+  final Relationship relationship;
+  final Profile? profile;
+  String get userId => relationship.otherUserId(currentUserId);
+  String get nickname => profile?.nickname ?? 'Bağlantın';
+}
 
 /// İki kullanıcı arasında aktif ilişki olup olmadığını kontrol eder.
 final activeRelationshipFutureProvider =
     FutureProvider.family<Relationship?, Map<String, String>>((ref, ids) async {
-  final repo = ref.watch(pairingRepositoryProvider);
-  return await repo.getActiveRelationship(ids['userAId']!, ids['userBId']!);
-});
-
-/// Gelen bekleyen davetler (henüz invitee atanmamış).
-final pendingInvitationsProvider = FutureProvider<List<Invitation>>((ref) async {
-  final repo = ref.watch(pairingRepositoryProvider);
-  return await repo.getPendingInvitationsForInvitee();
-});
+      final repo = ref.watch(pairingRepositoryProvider);
+      return await repo.getActiveRelationship(ids['userAId']!, ids['userBId']!);
+    });
 
 /// Pairing notifier — davet/create/accept/disconnect/block işlemleri.
 class PairingNotifier extends StateNotifier<AsyncValue<void>> {
@@ -136,9 +163,8 @@ class PairingNotifier extends StateNotifier<AsyncValue<void>> {
   }
 }
 
-final pairingNotifierProvider = StateNotifierProvider<PairingNotifier, AsyncValue<void>>(
-  (ref) {
-    final repo = ref.watch(pairingRepositoryProvider);
-    return PairingNotifier(repo);
-  },
-);
+final pairingNotifierProvider =
+    StateNotifierProvider<PairingNotifier, AsyncValue<void>>((ref) {
+      final repo = ref.watch(pairingRepositoryProvider);
+      return PairingNotifier(repo);
+    });

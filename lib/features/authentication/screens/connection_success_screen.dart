@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
-import 'package:mimo/core/theme/app_theme.dart';
 import 'package:go_router/go_router.dart';
 
 class ConnectionSuccessScreen extends StatelessWidget {
@@ -45,10 +44,7 @@ class ConnectionSuccessScreen extends StatelessWidget {
               // Subtitle
               Text(
                 'İkinize özel küçük notlar için hazırsınız.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppDimens.spacingXxl),
@@ -68,10 +64,7 @@ class ConnectionSuccessScreen extends StatelessWidget {
                   ],
                 ),
                 child: const Center(
-                  child: Text(
-                    '📝',
-                    style: TextStyle(fontSize: 64),
-                  ),
+                  child: Text('📝', style: TextStyle(fontSize: 64)),
                 ),
               ),
               const SizedBox(height: AppDimens.spacingXxl),
@@ -82,7 +75,7 @@ class ConnectionSuccessScreen extends StatelessWidget {
                 child: PillButton(
                   text: 'İlk notu bırak',
                   variant: PillButtonVariant.primary,
-                  onPressed: () => context.go('/home'),
+                  onPressed: () => context.go(AppRoutes.create),
                 ),
               ),
               const SizedBox(height: 40),

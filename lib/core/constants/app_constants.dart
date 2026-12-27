@@ -3,51 +3,72 @@
 
 import 'package:flutter/material.dart';
 
-// MARK: - Supabase (kullanıcı kendi credentials'ını .env dosyasına ekleyecek)
+// MARK: - Supabase
 ///
 /// Ortam değişkenleri `flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...`
-/// ya da bir `.env` dosyası üzerinden sağlanmalıdır. Varsayılan (hardcoded) değer bırakılmamıştır;
-/// eksikse [SupabaseService.initialize] çalışma anında açık bir hata fırlatır.
+/// ile değiştirilebilir. Projenin varsayılan Supabase URL'si ve publishable key'i
+/// aşağıda tanımlıdır.
 class SupabaseConfig {
   /// Supabase project URL. Ortam değişkeni: `SUPABASE_URL`.
-  static const String? url = String.fromEnvironment('SUPABASE_URL');
+  static const String url = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://tshkejbbmugjkwoipcti.supabase.co',
+  );
 
   /// Supabase anon (publishable) key. Ortam değişkeni: `SUPABASE_ANON_KEY`.
-  static const String? anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const String anonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+    defaultValue: 'sb_publishable_HnIMZGihbj3iZKwxL0ZsHA_N-LvX24z',
+  );
 }
 
 // MARK: - Renk paleti (koyu tema)
 class AppColors {
   /// Background — #111316
   static const Color background = Color(0xFF111316);
+
   /// Surface — #1B1E24
   static const Color surface = Color(0xFF1B1E24);
+
   /// SurfaceRaised — #252932
   static const Color surfaceRaised = Color(0xFF252932);
+
   /// Hero card — #141619
   static const Color heroCard = Color(0xFF141619);
+
   /// Hero border — #2A2C2F
   static const Color heroBorder = Color(0xFF2A2C2F);
+
   /// Divider — #303339
   static const Color divider = Color(0xFF303339);
+
   /// Nav border — #232528
   static const Color navBorder = Color(0xFF232528);
+
   /// Primary — #3563E9
   static const Color primary = Color(0xFF3563E9);
+
   /// Primary soft — #1D2538
   static const Color primarySoft = Color(0xFF1D2538);
+
   /// Icon tile — #1F2944
   static const Color iconTile = Color(0xFF1F2944);
+
   /// Unread on primary — #93C5FD
   static const Color unreadOnPrimary = Color(0xFF93C5FD);
+
   /// Danger — #D94F4F
   static const Color danger = Color(0xFFD94F4F);
+
   /// Danger soft — #2A2020
   static const Color dangerSoft = Color(0xFF2A2020);
+
   /// Paper — #FEFBF4
   static const Color paper = Color(0xFFFEFBF4);
+
   /// Text primary — #F7F8FA
   static const Color textPrimary = Color(0xFFF7F8FA);
+
   /// Text secondary — #9AA0AA
   static const Color textSecondary = Color(0xFF9AA0AA);
 
@@ -105,14 +126,19 @@ class AppRoutes {
 class AppDimens {
   /// Radius: hero kart / tuval / araç paneli — 24
   static const double radiusHero = 24.0;
+
   /// Radius: kart ve liste grubu — 20
   static const double radiusCard = 20.0;
+
   /// Radius: input ve "Bağlan" butonu — 16
   static const double radiusInput = 16.0;
+
   /// Radius: çizim görseli — 16 (14–16 aralığı)
   static const double radiusDrawing = 16.0;
+
   /// Radius: küçük görsel — 12
   static const double radiusSmallImage = 12.0;
+
   /// Radius: buton ve chip tam yuvarlak — 999
   static const double radiusFull = 999.0;
 
@@ -129,17 +155,19 @@ class AppDimens {
 
   /// Ana buton yüksekliği — 44
   static const double buttonHeight = 44.0;
+
   /// Detay ekranı buton yüksekliği — 52
   static const double buttonHeightDetail = 52.0;
+
   /// Yuvarlak ikon butonu boyutu — 40
   static const double iconButtonSize = 40.0;
 
   /// Avatar boyutları
-  static const double avatarLarge = 76.0;     // Profil
-  static const double avatarMedium = 56.0;    // Not detayı
-  static const double avatarSmall = 44.0;     // Widget önizleme
-  static const double avatarChip = 36.0;      // Kişi çipi
-  static const double avatarTiny = 32.0;      // Widget ayarları
+  static const double avatarLarge = 76.0; // Profil
+  static const double avatarMedium = 56.0; // Not detayı
+  static const double avatarSmall = 44.0; // Widget önizleme
+  static const double avatarChip = 36.0; // Kişi çipi
+  static const double avatarTiny = 32.0; // Widget ayarları
 
   /// Chip yüksekliği — 40
   static const double chipHeight = 40.0;

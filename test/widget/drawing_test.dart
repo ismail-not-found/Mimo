@@ -1,7 +1,6 @@
 /// Mimo — Widget test: Drawing canvas.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mimo/features/drawing/drawing_controller.dart';
-import 'package:mimo/features/drawing/drawing_models.dart';
 
 void main() {
   group('DrawingController', () {

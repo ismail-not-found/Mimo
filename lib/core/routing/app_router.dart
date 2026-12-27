@@ -18,7 +18,6 @@ import 'package:mimo/features/home/home_page.dart';
 import 'package:mimo/features/memories/memories_page.dart';
 import 'package:mimo/features/memories/note_detail_page.dart';
 import 'package:mimo/features/note_editor/note_editor_page.dart';
-import 'package:mimo/features/pairing/pairing_page.dart';
 import 'package:mimo/features/profile/profile_page.dart';
 
 /// Kimlik doğrulama gerektiren rota yolları.
@@ -51,16 +50,21 @@ class AppRouter {
     initialLocation: AppRoutes.splash,
     debugLogDiagnostics: true,
     redirect: (context, state) {
-      final isAuthenticated = _supabase.auth.currentUser != null;
+      if (!SupabaseService.isInitialized &&
+          state.matchedLocation == AppRoutes.splash) {
+        return AppRoutes.welcome;
+      }
+      final isAuthenticated =
+          SupabaseService.isInitialized && _supabase.auth.currentUser != null;
       final isAuthRoute = _authRoutes.contains(state.matchedLocation);
-      final isSplash = state.matchedLocation == AppRoutes.splash;
-      final isShellRoute = state.matchedLocation == AppRoutes.home ||
-          state.matchedLocation == AppRoutes.memories ||
-          state.matchedLocation == AppRoutes.connectFriend ||
-          state.matchedLocation == AppRoutes.profile;
+      final isInvitationRoute = state.matchedLocation.startsWith(
+        '/invitation/',
+      );
+      final isProtectedRoute =
+          _protectedRoutes.contains(state.matchedLocation) || isInvitationRoute;
 
       // Kimliği doğrulanmamış kullanıcı sadece auth rotalarına ve splash'a girebilir.
-      if (!isAuthenticated && !isAuthRoute && !isSplash && !isShellRoute) {
+      if (!isAuthenticated && isProtectedRoute) {
         final invitationCode = state.pathParameters['code'];
         if (invitationCode != null && invitationCode.isNotEmpty) {
           return '$AppRoutes/login?invite=$invitationCode';
@@ -183,7 +187,7 @@ class AppRouter {
       GoRoute(
         path: AppRoutes.pairing,
         name: 'pairing',
-        builder: (context, state) => const PairingPage(),
+        builder: (context, state) => const ConnectFriendScreen(),
       ),
     ],
   );

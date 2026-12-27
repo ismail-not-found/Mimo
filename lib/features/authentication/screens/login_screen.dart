@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mimo/core/components/initial_avatar.dart';
 import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
-import 'package:mimo/core/theme/app_theme.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:go_router/go_router.dart';
 
@@ -71,9 +70,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     final inviteCode = GoRouterState.of(context).uri.queryParameters['invite'];
     if (inviteCode != null && inviteCode.isNotEmpty) {
-      context.go('/invitation/$inviteCode');
+      context.go(
+        notifier.currentProfile?.onboardingCompleted == true
+            ? '/invitation/$inviteCode'
+            : '${AppRoutes.profileSetup}?invite=$inviteCode',
+      );
+    } else if (notifier.currentProfile?.onboardingCompleted == true) {
+      context.go(AppRoutes.home);
     } else {
-      context.go('/profile-setup');
+      context.go(AppRoutes.profileSetup);
     }
   }
 
@@ -94,10 +99,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const InitialAvatar(
-                    name: 'Mimo',
-                    size: 64,
-                  ),
+                  const InitialAvatar(name: 'Mimo', size: 64),
                   const SizedBox(height: AppDimens.spacingL),
                   const Text(
                     'Hoş geldiniz!',
@@ -147,8 +149,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ? Icons.visibility_off
                               : Icons.visibility,
                         ),
-                        onPressed: () =>
-                            setState(() => _obscurePassword = !_obscurePassword),
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
                       ),
                     ),
                   ),
@@ -178,7 +181,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: PillButton(
                       text: 'Giriş yap',
                       variant: PillButtonVariant.primary,
-                      onPressed: () { _signIn(); },
+                      onPressed: () {
+                        _signIn();
+                      },
                       enabled: !isLoading,
                     ),
                   ),

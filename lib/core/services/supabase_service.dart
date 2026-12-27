@@ -25,27 +25,39 @@ class SupabaseService {
   static bool get isInitialized => _isInitialized;
 
   SupabaseClient get client => Supabase.instance.client;
+
   /// Auth işlemleri için.
   get auth => client.auth;
 
   /// Uygulama başlatılırken tek seferlik çağrılmalı.
   /// SUPABASE_URL / SUPABASE_ANON_KEY tanımsızsa açık hata fırlatır.
   static Future<void> initialize() async {
-    if (SupabaseConfig.url == null || SupabaseConfig.anonKey == null) {
+    final url = SupabaseConfig.url.trim();
+    final anonKey = SupabaseConfig.anonKey.trim();
+    final parsedUrl = Uri.tryParse(url);
+
+    final hasValidUrl =
+        parsedUrl != null &&
+        parsedUrl.host.isNotEmpty &&
+        (parsedUrl.scheme == 'https' || parsedUrl.scheme == 'http');
+    if (!hasValidUrl || anonKey.isEmpty) {
       final missing = <String>[];
-      if (SupabaseConfig.url == null) missing.add('SUPABASE_URL');
-      if (SupabaseConfig.anonKey == null) missing.add('SUPABASE_ANON_KEY');
+      if (!hasValidUrl) {
+        missing.add(
+          'SUPABASE_URL (https://<project-ref>.supabase.co biçiminde)',
+        );
+      }
+      if (anonKey.isEmpty) missing.add('SUPABASE_ANON_KEY');
       throw SupabaseConfigMissingException(
-        'Eksik ortam değişkeni(ler): ${missing.join(', ')}. '
-        'Uygulamayı şöyle çalıştırın: '
+        'Eksik veya geçersiz yapılandırma: ${missing.join(', ')}. '
+        'Bu değerleri uygulama başlatılırken Dart define olarak verin: '
         'flutter run --dart-define=SUPABASE_URL=https://... '
-        '--dart-define=SUPABASE_ANON_KEY=sb_... '
-        'veya .env dosyası ekleyin (.env.example\'e bakın).',
+        '--dart-define=SUPABASE_ANON_KEY=sb_...',
       );
     }
     await Supabase.initialize(
-      url: SupabaseConfig.url!,
-      publishableKey: SupabaseConfig.anonKey!,
+      url: url,
+      publishableKey: anonKey,
       debug: kDebugMode,
     );
     debugPrint('✅ Supabase initialized');
@@ -57,4 +69,24 @@ class SupabaseService {
 
   /// Mevcut giriş yapmış kullanıcının e-postası.
   String? get currentUserEmail => auth.currentUser?.email;
+
+  /// Oturumun süresi dolmuş muydu? (5 dakika öncesinden itibaren geçerli sayılır.)
+  bool get isSessionValid {
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session == null) return false;
+    final expiresAt = session.expiresAt;
+    if (expiresAt == null) return false;
+    return DateTime.fromMillisecondsSinceEpoch(expiresAt * 1000)
+        .isAfter(DateTime.now().add(const Duration(minutes: 5)));
+  }
+
+  /// Token'ı proaktif yeniler. Başarılı olunca true döner.
+  Future<bool> refreshAuthSession() async {
+    try {
+      await Supabase.instance.client.auth.refreshSession();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 }
