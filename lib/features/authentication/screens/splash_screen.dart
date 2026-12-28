@@ -42,7 +42,7 @@ class SplashScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const MimoLogo(size: 200),
+                      const MimoLogo(size: 300),
                       const SizedBox(height: AppDimens.spacingL),
                       Text(
                         AppStrings.appName,
