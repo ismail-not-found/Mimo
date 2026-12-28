@@ -14,7 +14,7 @@
 
         <ImageView
             android:id="@+id/widget_image"
-            android:layout_width="42dp"
+            android:layout_width="60dp"
             android:layout_height="match_parent"
             android:layout_marginEnd="5dp"
             android:contentDescription="Mimo logosu"

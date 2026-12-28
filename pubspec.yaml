@@ -51,3 +51,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/mimo-logo.png
+    - assets/images/mimo-logo-text.png
