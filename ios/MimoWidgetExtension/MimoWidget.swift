@@ -11,6 +11,11 @@ struct MimoWidgetEntryView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 12) {
+                Image("MimoLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 32)
+
                 if let imageString = entry.imageUrl,
                    let imageUrl = URL(string: imageString) {
                     AsyncImage(url: imageUrl) { phase in
