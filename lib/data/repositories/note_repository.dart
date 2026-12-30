@@ -20,6 +20,7 @@ class NoteRepository {
     required NoteType type,
     String? content,
     String? imageUrl,
+    String backgroundColor = '#FEFBF4',
     Uint8List? imageBytes,
     DateTime? expirationDate,
   }) async {
@@ -31,6 +32,7 @@ class NoteRepository {
         type: type,
         content: content,
         imageUrl: imageUrl,
+        backgroundColor: backgroundColor,
         imageBytes: imageBytes,
         expirationDate: expirationDate,
       );
@@ -59,6 +61,16 @@ class NoteRepository {
       throw AuthException(e.message);
     } catch (e) {
       throw Exception('Notu yüklerken beklenmeyen hata: $e');
+    }
+  }
+
+  Future<void> deleteNote(String noteId) async {
+    try {
+      await _remote.deleteNote(noteId);
+    } on AuthException catch (e) {
+      throw AuthException(e.message);
+    } catch (e) {
+      throw Exception('Not silinirken beklenmeyen hata: $e');
     }
   }
 

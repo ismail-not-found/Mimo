@@ -1,7 +1,10 @@
 package com.ismail.mimo
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -39,6 +42,22 @@ class MainActivity : FlutterActivity() {
           MimoAppWidgetProvider.notifyWidgetUpdate(this@MainActivity)
           result.success(null)
         }
+        "pinDefaultWidget" -> {
+          if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            result.success(false)
+            return@setMethodCallHandler
+          }
+          val widgetManager = AppWidgetManager.getInstance(this@MainActivity)
+          if (!widgetManager.isRequestPinAppWidgetSupported) {
+            result.success(false)
+            return@setMethodCallHandler
+          }
+          val provider = ComponentName(
+            this@MainActivity,
+            Mimo3x1AppWidgetProvider::class.java,
+          )
+          result.success(widgetManager.requestPinAppWidget(provider, null, null))
+        }
         else -> result.notImplemented()
       }
     }
@@ -46,5 +65,7 @@ class MainActivity : FlutterActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    // Re-apply the current RemoteViews layout after an app/widget update.
+    MimoAppWidgetProvider.notifyWidgetUpdate(this)
   }
 }

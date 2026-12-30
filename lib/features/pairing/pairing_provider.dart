@@ -19,27 +19,36 @@ final relationshipsProvider = StreamProvider.family<List<Relationship>, String>(
 
 final connectedPeopleProvider =
     StreamProvider.family<List<ConnectedPerson>, String>((ref, userId) {
+      final profileCache = <String, Profile?>{};
       return ref.watch(relationshipsProvider(userId).stream).asyncMap((
         relationships,
       ) async {
         final active = relationships.where((r) => r.isActive).toList();
         final profileRemote = ProfileRemoteDataSource();
-        return Future.wait(
-          active.map((relationship) async {
-            final otherUserId = relationship.otherUserId(userId);
-            Profile? profile;
+        final otherUserIds = active
+            .map((relationship) => relationship.otherUserId(userId))
+            .toSet();
+        await Future.wait([
+          ...otherUserIds.where((id) => !profileCache.containsKey(id)).map((
+            id,
+          ) async {
             try {
-              profile = await profileRemote.getProfile(otherUserId);
+              profileCache[id] = await profileRemote.getProfile(id);
             } catch (_) {
-              profile = null;
+              profileCache[id] = null;
             }
-            return ConnectedPerson(
-              currentUserId: userId,
-              relationship: relationship,
-              profile: profile,
-            );
           }),
-        );
+        ]);
+        return active
+            .map((relationship) {
+              final otherUserId = relationship.otherUserId(userId);
+              return ConnectedPerson(
+                currentUserId: userId,
+                relationship: relationship,
+                profile: profileCache[otherUserId],
+              );
+            })
+            .toList(growable: false);
       });
     });
 

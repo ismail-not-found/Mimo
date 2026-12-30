@@ -1,6 +1,5 @@
 /// Mimo — Note remote datasource (Supabase).
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:mimo/core/services/supabase_service.dart';
 import 'package:mimo/data/models/note.dart';
@@ -8,6 +7,7 @@ import 'package:mimo/data/models/note_asset.dart';
 
 class NoteRemoteDataSource {
   final SupabaseService _supabase = SupabaseService();
+  final Map<String, _CachedSignedUrl> _signedImageUrls = {};
 
   /// Yeni bir not gönderir (notes + note_assets).
   Future<Note> sendNote({
@@ -17,6 +17,7 @@ class NoteRemoteDataSource {
     required NoteType type,
     String? content,
     String? imageUrl,
+    String backgroundColor = '#FEFBF4',
     Uint8List? imageBytes,
     DateTime? expirationDate,
   }) async {
@@ -40,7 +41,9 @@ class NoteRemoteDataSource {
             imageBytes,
             fileOptions: const FileOptions(
               contentType: 'image/png',
-              upsert: true,
+              // Each image gets a unique path. Avoid upsert because Storage
+              // requires SELECT and UPDATE policies for upsert requests.
+              upsert: false,
             ),
           );
       imageUrl = path;
@@ -55,6 +58,7 @@ class NoteRemoteDataSource {
           'type': type.value,
           'content': content,
           'image_url': imageUrl,
+          'background_color': backgroundColor,
           'expiration_date': expirationDate?.toUtc().toIso8601String(),
           'delivery_status': 'sent',
         })
@@ -86,6 +90,21 @@ class NoteRemoteDataSource {
     return _resolveImageUrl(Note.fromJson(response));
   }
 
+  Future<void> deleteNote(String noteId) async {
+    final row = await _supabase.client
+        .from('notes')
+        .select('image_url')
+        .eq('id', noteId)
+        .maybeSingle();
+    if (row == null) return;
+
+    final imagePath = row['image_url'] as String?;
+    if (imagePath != null && !imagePath.startsWith('http')) {
+      await _supabase.client.storage.from('note-images').remove([imagePath]);
+    }
+    await _supabase.client.from('notes').delete().eq('id', noteId);
+  }
+
   Future<Note> _resolveImageUrl(Note note) async {
     final storedUrl = note.imageUrl;
     if (storedUrl == null) {
@@ -101,9 +120,17 @@ class NoteRemoteDataSource {
       );
     }
     try {
+      final cached = _signedImageUrls[path];
+      if (cached != null && cached.expiresAt.isAfter(DateTime.now())) {
+        return note.copyWith(imageUrl: cached.url);
+      }
       final signedUrl = await _supabase.client.storage
           .from('note-images')
           .createSignedUrl(path, 60 * 60 * 24 * 30);
+      _signedImageUrls[path] = _CachedSignedUrl(
+        url: signedUrl,
+        expiresAt: DateTime.now().add(const Duration(days: 29)),
+      );
       return note.copyWith(imageUrl: signedUrl);
     } catch (_) {
       return note.copyWith(clearImageUrl: true);
@@ -150,14 +177,27 @@ class NoteRemoteDataSource {
   }
 
   /// Notlara gerçek zamanlı abone olur (Supabase Realtime).
-  Stream<List<Note>> subscribeToNotes(String userId) {
-    return _supabase.client.from('notes').stream(primaryKey: ['id']).asyncMap((
-      event,
-    ) async {
-      final notes = (event).map((e) => Note.fromJson(e)).toList();
-      final resolved = await Future.wait(notes.map(_resolveImageUrl));
-      resolved.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return resolved;
-    });
+  Stream<List<Note>> subscribeToNotes(String userId) async* {
+    try {
+      yield* _supabase.client.from('notes').stream(primaryKey: ['id']).asyncMap(
+        (event) async {
+          final notes = (event).map((e) => Note.fromJson(e)).toList();
+          final resolved = await Future.wait(notes.map(_resolveImageUrl));
+          resolved.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return resolved;
+        },
+      );
+    } catch (error) {
+      // Keep notes visible if Realtime publication/configuration is missing.
+      debugPrint('Not Realtime akışı kullanılamadı, sorguya dönülüyor: $error');
+      yield await getNotesForUser(userId);
+    }
   }
+}
+
+class _CachedSignedUrl {
+  const _CachedSignedUrl({required this.url, required this.expiresAt});
+
+  final String url;
+  final DateTime expiresAt;
 }

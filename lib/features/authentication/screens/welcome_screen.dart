@@ -13,78 +13,73 @@ class WelcomeScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppDimens.pagePadding),
-          child: Column(
-            children: [
-              const Spacer(flex: 2),
-
-              // Illustrative characters
-              const _CharactersIllustration(),
-
-              const SizedBox(height: AppDimens.spacingXxl),
-
-              // Heading
-              Text(
-                'Küçük notlar, büyük duygular.',
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxHeight < 650;
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppDimens.pagePadding),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _CharactersIllustration(height: compact ? 150 : 220),
+                      SizedBox(height: compact ? 16 : AppDimens.spacingXxl),
+                      Text(
+                        'Küçük notlar, büyük duygular.',
+                        style: TextStyle(
+                          fontSize: compact ? 25 : 28,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: AppDimens.spacingS),
+                      const Text(
+                        'Sevdiğiniz kişiyle yakın durun, tek seferde küçük bir notla.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      SizedBox(height: compact ? 20 : AppDimens.spacingXxl),
+                      SizedBox(
+                        width: double.infinity,
+                        height: AppDimens.buttonHeight,
+                        child: PillButton(
+                          text: 'Hesap oluştur',
+                          variant: PillButtonVariant.primary,
+                          onPressed: () => context.go('/register'),
+                        ),
+                      ),
+                      const SizedBox(height: AppDimens.spacingM),
+                      SizedBox(
+                        width: double.infinity,
+                        height: AppDimens.buttonHeight,
+                        child: PillButton(
+                          text: 'Zaten hesabım var',
+                          variant: PillButtonVariant.outline,
+                          onPressed: () => context.go('/login'),
+                        ),
+                      ),
+                      const SizedBox(height: AppDimens.spacingL),
+                      Text(
+                        'Sadece ikinize özel küçük bir köşeniz.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary.withValues(alpha: 0.6),
+                          fontStyle: FontStyle.italic,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
                 ),
-                textAlign: TextAlign.center,
               ),
-              const SizedBox(height: AppDimens.spacingS),
-
-              // Subtitle
-              Text(
-                                'Sevdiğiniz kişiyle yakın durun, tek seferde küçük bir notla.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
-                textAlign: TextAlign.center,
-              ),
-
-              const Spacer(),
-
-              // Buttons
-              SizedBox(
-                width: double.infinity,
-                height: AppDimens.buttonHeight,
-                child: PillButton(
-                  text: 'Hesap oluştur',
-                  variant: PillButtonVariant.primary,
-                  onPressed: () => context.go('/register'),
-                ),
-              ),
-              const SizedBox(height: AppDimens.spacingM),
-              SizedBox(
-                width: double.infinity,
-                height: AppDimens.buttonHeight,
-                child: PillButton(
-                  text: 'Zaten hesabım var',
-                  variant: PillButtonVariant.outline,
-                  onPressed: () => context.go('/login'),
-                ),
-              ),
-
-              const SizedBox(height: AppDimens.spacingL),
-
-              // Privacy message
-              Text(
-                'Sadece ikinize özel küçük bir köşeniz.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary.withValues(alpha: 0.6),
-                  fontStyle: FontStyle.italic,
-                ),
-                textAlign: TextAlign.center,
-              ),
-
-              const Spacer(flex: 2),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -92,43 +87,25 @@ class WelcomeScreen extends StatelessWidget {
 }
 
 class _CharactersIllustration extends StatelessWidget {
-  const _CharactersIllustration();
+  const _CharactersIllustration({required this.height});
+
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 220,
+      height: height,
       child: Stack(
         alignment: Alignment.center,
         children: [
           // Left character leaving a note
-          Positioned(
-            left: 0,
-            bottom: 0,
-            child: _CharacterBubble('🐰', '📝'),
-          ),
+          Positioned(left: 0, bottom: 0, child: _CharacterBubble('🐰', '📝')),
           // Right character receiving it
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: _CharacterBubble('🐱', '❤️'),
-          ),
+          Positioned(right: 0, bottom: 0, child: _CharacterBubble('🐱', '❤️')),
           // Floating hearts
-          Positioned(
-            top: 20,
-            left: 40,
-            child: _Heart(),
-          ),
-          Positioned(
-            top: 60,
-            right: 60,
-            child: _Heart(delay: 0.5),
-          ),
-          Positioned(
-            bottom: 60,
-            left: 60,
-            child: _Heart(delay: 1),
-          ),
+          Positioned(top: 20, left: 40, child: _Heart()),
+          Positioned(top: 60, right: 60, child: _Heart(delay: 0.5)),
+          Positioned(bottom: 60, left: 60, child: _Heart(delay: 1)),
         ],
       ),
     );
@@ -160,7 +137,9 @@ class _CharacterBubble extends StatelessWidget {
               ),
             ],
           ),
-          child: Center(child: Text(emoji, style: const TextStyle(fontSize: 40))),
+          child: Center(
+            child: Text(emoji, style: const TextStyle(fontSize: 40)),
+          ),
         ),
         const SizedBox(height: AppDimens.spacingS),
         Container(
@@ -169,10 +148,7 @@ class _CharacterBubble extends StatelessWidget {
             color: AppColors.primary,
             borderRadius: BorderRadius.circular(AppDimens.radiusInput),
           ),
-          child: Text(
-            note,
-            style: const TextStyle(fontSize: 20),
-          ),
+          child: Text(note, style: const TextStyle(fontSize: 20)),
         ),
       ],
     );

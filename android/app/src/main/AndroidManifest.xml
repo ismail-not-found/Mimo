@@ -8,6 +8,7 @@
         android:label="Mimo"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="true"
         android:supportsRtl="true">
         <activity
@@ -45,7 +46,8 @@
 
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
-        <receiver android:name=".MimoAppWidgetProvider"
+        <receiver android:name=".MimoSquareAppWidgetProvider"
+            android:label="@string/widget_2x2_label"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -53,6 +55,36 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/mimo_widget_info" />
+        </receiver>
+        <receiver android:name=".MimoSmallAppWidgetProvider"
+            android:label="@string/widget_2x1_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mimo_small_widget_info" />
+        </receiver>
+        <receiver android:name=".Mimo1x1AppWidgetProvider"
+            android:label="@string/widget_1x1_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mimo_1x1_widget_info" />
+        </receiver>
+        <receiver android:name=".Mimo3x1AppWidgetProvider"
+            android:label="@string/widget_3x1_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mimo_3x1_widget_info" />
         </receiver>
         </application>
     <queries>

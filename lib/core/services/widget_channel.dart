@@ -25,4 +25,9 @@ class WidgetChannelService {
   static Future<void> refreshWidget() async {
     await _channel.invokeMethod('refreshWidget', {});
   }
+
+  /// Ana ekrana varsayılan 3x1 widgetı sabitleme isteği gönderir.
+  static Future<bool> pinDefaultWidget() async {
+    return await _channel.invokeMethod<bool>('pinDefaultWidget') ?? false;
+  }
 }

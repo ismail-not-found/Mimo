@@ -17,7 +17,10 @@ import com.ismail.mimo.R
  * Flutter'dan MethodChannel üzerinden gelen veriyi SharedPreferences'tan okur
  * ve RemoteViews ile widget arayüzünü günceller.
  */
-class MimoAppWidgetProvider : AppWidgetProvider() {
+open class MimoAppWidgetProvider : AppWidgetProvider() {
+
+    protected open val widgetLayoutRes: Int
+        get() = R.layout.widget_layout
 
     companion object {
         const val PREFS_NAME = "mimo_widget_prefs"
@@ -29,11 +32,18 @@ class MimoAppWidgetProvider : AppWidgetProvider() {
 
         fun notifyWidgetUpdate(context: Context) {
             val appWidgetManager = AppWidgetManager.getInstance(context)
-            val componentName = ComponentName(context, MimoAppWidgetProvider::class.java)
-            val appWidgetIds = appWidgetManager.getAppWidgetIds(componentName)
-            if (appWidgetIds.isNotEmpty()) {
-                val instance = MimoAppWidgetProvider()
-                instance.onUpdate(context, appWidgetManager, appWidgetIds)
+            val providers = listOf(
+                Mimo1x1AppWidgetProvider::class.java to Mimo1x1AppWidgetProvider(),
+                MimoSmallAppWidgetProvider::class.java to MimoSmallAppWidgetProvider(),
+                MimoSquareAppWidgetProvider::class.java to MimoSquareAppWidgetProvider(),
+                Mimo3x1AppWidgetProvider::class.java to Mimo3x1AppWidgetProvider(),
+            )
+            for ((providerClass, provider) in providers) {
+                val componentName = ComponentName(context, providerClass)
+                val appWidgetIds = appWidgetManager.getAppWidgetIds(componentName)
+                if (appWidgetIds.isNotEmpty()) {
+                    provider.onUpdate(context, appWidgetManager, appWidgetIds)
+                }
             }
         }
     }
@@ -65,19 +75,20 @@ class MimoAppWidgetProvider : AppWidgetProvider() {
         val senderNickname = prefs.getString(KEY_SENDER, "Arkadaşın") ?: "Arkadaşın"
         val noteContent = prefs.getString(KEY_NOTE, "Güzel bir günler dilerim ❤️") ?: "Güzel bir günler dilerim ❤️"
         val paperColor = prefs.getString(KEY_PAPER, "#FFF8F0") ?: "#FFF8F0"
-
-        val views = RemoteViews(context.packageName, R.layout.widget_layout)
+        val parsedPaperColor = runCatching {
+            android.graphics.Color.parseColor(paperColor)
+        }.getOrDefault(android.graphics.Color.rgb(254, 251, 244))
+        val darkPaper = android.graphics.Color.luminance(parsedPaperColor) < 0.42f
+        val textColor = if (darkPaper) {
+            android.graphics.Color.WHITE
+        } else {
+            android.graphics.Color.rgb(53, 48, 57)
+        }
+        val views = RemoteViews(context.packageName, widgetLayoutRes)
         views.setTextViewText(R.id.widget_sender, senderNickname)
         views.setTextViewText(R.id.widget_note, noteContent)
-        try {
-            views.setInt(
-                R.id.widget_background,
-                "setBackgroundColor",
-                android.graphics.Color.parseColor(paperColor),
-            )
-        } catch (_: Exception) {
-            // Keep the layout's default paper color.
-        }
+        views.setTextColor(R.id.widget_sender, textColor)
+        views.setInt(R.id.widget_background, "setBackgroundColor", parsedPaperColor)
 
         val imageUrl = prefs.getString(KEY_IMAGE, null)
         if (imageUrl.isNullOrBlank()) {
@@ -102,15 +113,16 @@ class MimoAppWidgetProvider : AppWidgetProvider() {
                 }.getOrNull()
                 if (bitmap != null) {
                     Handler(Looper.getMainLooper()).post {
-                        val imageViews = RemoteViews(context.packageName, R.layout.widget_layout)
+                        val imageViews = RemoteViews(context.packageName, widgetLayoutRes)
                         imageViews.setTextViewText(R.id.widget_sender, senderNickname)
                         imageViews.setTextViewText(R.id.widget_note, noteContent)
+                        imageViews.setTextColor(R.id.widget_sender, textColor)
                         imageViews.setViewVisibility(R.id.widget_image, android.view.View.VISIBLE)
                         imageViews.setImageViewBitmap(R.id.widget_image, bitmap)
                         imageViews.setInt(
                             R.id.widget_background,
                             "setBackgroundColor",
-                            android.graphics.Color.parseColor(paperColor),
+                            parsedPaperColor,
                         )
                         appWidgetManager.updateAppWidget(appWidgetId, imageViews)
                     }
@@ -120,4 +132,22 @@ class MimoAppWidgetProvider : AppWidgetProvider() {
 
     }
 }
+
+class MimoSmallAppWidgetProvider : MimoAppWidgetProvider() {
+    override val widgetLayoutRes: Int
+        get() = R.layout.widget_layout_2x1
+}
+
+class MimoSquareAppWidgetProvider : MimoAppWidgetProvider()
+
+class Mimo3x1AppWidgetProvider : MimoAppWidgetProvider() {
+    override val widgetLayoutRes: Int
+        get() = R.layout.widget_layout_3x1
+}
+
+class Mimo1x1AppWidgetProvider : MimoAppWidgetProvider() {
+    override val widgetLayoutRes: Int
+        get() = R.layout.widget_layout_1x1
+}
+
 

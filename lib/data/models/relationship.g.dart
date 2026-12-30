@@ -7,13 +7,13 @@ part of 'relationship.dart';
 // **************************************************************************
 
 Relationship _$RelationshipFromJson(Map<String, dynamic> json) => Relationship(
-  id: json['id'] as String,
-  userAId: json['user_a_id'] as String,
-  userBId: json['user_b_id'] as String,
-  status: $enumDecode(_$RelationshipStatusEnumMap, json['status']),
-  createdAt: DateTime.parse(json['created_at'] as String),
-  updatedAt: DateTime.parse(json['updated_at'] as String),
-);
+      id: json['id'] as String,
+      userAId: json['user_a_id'] as String,
+      userBId: json['user_b_id'] as String,
+      status: $enumDecode(_$RelationshipStatusEnumMap, json['status']),
+      createdAt: DateTime.parse(json['created_at'] as String),
+      updatedAt: DateTime.parse(json['updated_at'] as String),
+    );
 
 Map<String, dynamic> _$RelationshipToJson(Relationship instance) =>
     <String, dynamic>{

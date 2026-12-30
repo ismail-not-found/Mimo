@@ -204,14 +204,29 @@ class MimoShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: MimoBottomNav(),
+      bottomNavigationBar: MimoBottomNav(
+        selectedIndex: navigationShell.currentIndex,
+        onSelect: (index) => navigationShell.goBranch(
+          index,
+          initialLocation: index == navigationShell.currentIndex,
+        ),
+      ),
       floatingActionButton: MimoCreateFab(
         onPressed: () {
           navigationShell.goBranch(0);
           context.go(AppRoutes.create);
         },
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButtonLocation: _RaisedCenterDockedFabLocation(),
     );
+  }
+}
+
+class _RaisedCenterDockedFabLocation extends FloatingActionButtonLocation {
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry scaffoldGeometry) {
+    return FloatingActionButtonLocation.centerDocked
+        .getOffset(scaffoldGeometry)
+        .translate(0, -10);
   }
 }

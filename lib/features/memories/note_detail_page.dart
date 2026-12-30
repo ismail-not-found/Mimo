@@ -6,6 +6,7 @@ import 'package:mimo/core/components/circle_icon_button.dart';
 import 'package:mimo/core/components/initial_avatar.dart';
 import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
+import 'package:mimo/core/utilities/color_utils.dart';
 import 'package:mimo/data/models/note.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:mimo/features/note_delivery/note_provider.dart';
@@ -163,6 +164,44 @@ class _NoteContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final note = entry.note;
     final senderName = entry.isIncoming ? entry.displayName : 'Sen';
+
+    final contentWidget = note.imageUrl != null
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
+            child: Image.network(
+              note.imageUrl!,
+              width: double.infinity,
+              height: double.infinity,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const SizedBox(
+                height: 180,
+                child: Center(child: Icon(Icons.broken_image_outlined)),
+              ),
+            ),
+          )
+        : Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: BoxDecoration(
+              color: colorFromHex(note.backgroundColor),
+              borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              note.content?.isNotEmpty == true
+                  ? note.content!
+                  : 'Bu notta içerik bulunmuyor.',
+              style: TextStyle(
+                fontSize: 16,
+                color: textColorForBackground(
+                  colorFromHex(note.backgroundColor),
+                ),
+                height: 1.6,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          );
+
     return ListView(
       padding: const EdgeInsets.all(AppDimens.pagePadding),
       children: [
@@ -174,14 +213,6 @@ class _NoteContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    senderName,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
                   Text(
                     DateFormat(
                       'd MMMM yyyy, HH:mm',
@@ -199,49 +230,43 @@ class _NoteContent extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppDimens.spacingL),
-        Container(
-          padding: const EdgeInsets.all(AppDimens.spacingM),
-          decoration: BoxDecoration(
-            color: AppColors.heroCard,
-            borderRadius: BorderRadius.circular(AppDimens.radiusHero),
-            border: Border.all(color: AppColors.heroBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (note.imageUrl != null)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
-                  child: Image.network(
-                    note.imageUrl!,
-                    width: double.infinity,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const SizedBox(
-                      height: 180,
-                      child: Center(child: Icon(Icons.broken_image_outlined)),
-                    ),
+        Stack(
+          children: [
+            Positioned.fill(
+              child: Container(
+                padding: const EdgeInsets.all(AppDimens.spacingM),
+                decoration: BoxDecoration(
+                  color: colorFromHex(note.backgroundColor),
+                  borderRadius: BorderRadius.circular(AppDimens.radiusHero),
+                  border: Border.all(color: AppColors.heroBorder),
+                ),
+              ),
+            ),
+            Positioned(
+              left: AppDimens.spacingM,
+              top: AppDimens.spacingM,
+              right: AppDimens.spacingM * 3,
+              bottom: AppDimens.spacingM + 20,
+              child: contentWidget,
+            ),
+            Positioned(
+              right: AppDimens.spacingM,
+              bottom: AppDimens.spacingM,
+              child: SizedBox(
+                width: AppDimens.spacingM * 4,
+                child: Text(
+                  senderName,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.white.withOpacity(0.65),
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
                 ),
-              if (note.content?.trim().isNotEmpty == true) ...[
-                if (note.imageUrl != null)
-                  const SizedBox(height: AppDimens.spacingL),
-                Text(
-                  note.content!,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: AppColors.textPrimary,
-                    height: 1.6,
-                  ),
-                ),
-              ],
-              if (note.imageUrl == null &&
-                  note.content?.trim().isNotEmpty != true)
-                const Text(
-                  'Bu notta içerik bulunmuyor.',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: AppDimens.spacingL),
         if (note.expirationDate != null)

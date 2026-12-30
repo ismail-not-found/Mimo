@@ -1,5 +1,7 @@
 /// Mimo — Invitation confirmation screen (koyu tema).
 /// Davet kodu doğrulama ve bağlantı onayı.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mimo/core/components/initial_avatar.dart';
@@ -9,6 +11,9 @@ import 'package:mimo/data/models/invitation.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:mimo/features/authentication/invitation_notifier.dart';
 import 'package:go_router/go_router.dart';
+
+/// Davet kod doğrulama RPC'si için maksimum bekleme süresi.
+const Duration _invitationLookupTimeout = Duration(seconds: 15);
 
 class InvitationConfirmScreen extends ConsumerStatefulWidget {
   const InvitationConfirmScreen({super.key});
@@ -27,7 +32,10 @@ class _InvitationConfirmScreenState
   @override
   void initState() {
     super.initState();
-    _loadInvitation();
+    // initState'de context henüz mount edilmemiş; GoRouterState.of(context)
+    // burada çağrılınca inherited widget hatası fırlatılır. Frame bittikten
+    // sonra çalıştır ki context geçerli olsun.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadInvitation());
   }
 
   Future<void> _loadInvitation() async {
@@ -41,11 +49,25 @@ class _InvitationConfirmScreenState
     }
 
     try {
+      debugPrint('Davet kodu doğrulanıyor (onay ekranı): $code');
       final invitation = await ref
           .read(invitationNotifierProvider.notifier)
-          .getInvitationByCode(code);
+          .getInvitationByCode(code)
+          .timeout(_invitationLookupTimeout, onTimeout: () {
+        throw TimeoutException(
+          'Sunucu yanıt vermedi ($code). İnternet bağlantınızı kontrol edin.',
+        );
+      });
+      debugPrint('Davet kodu yanıtı (onay ekranı): $invitation');
       if (!mounted) return;
       setState(() => _invitation = invitation);
+    } on TimeoutException catch (e) {
+      debugPrint('Davet kodu zaman aşımına uğradı (onay ekranı): $e');
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = e.toString());

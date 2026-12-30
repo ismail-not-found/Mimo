@@ -1,36 +1,37 @@
 /// Mimo — MimoBottomNav: alt navigasyon çubuğu.
 /// 4 sekme + ortada "Çiz" floating buton.
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
-import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-class MimoBottomNav extends StatefulWidget {
-  const MimoBottomNav({super.key});
+class MimoBottomNav extends StatelessWidget {
+  const MimoBottomNav({
+    super.key,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
 
-  @override
-  State<MimoBottomNav> createState() => _MimoBottomNavState();
-}
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
 
-class _MimoBottomNavState extends State<MimoBottomNav> {
-  int _selectedIndex = 0;
-
-  final List<String> _routes = [
-    AppRoutes.home,
-    AppRoutes.memories,
-    AppRoutes.connectFriend,
-    AppRoutes.profile,
+  static const List<IconData> _icons = [
+    CupertinoIcons.heart,
+    CupertinoIcons.clock,
+    CupertinoIcons.person_2,
+    CupertinoIcons.person_crop_circle,
   ];
 
-  final List<IconData> _icons = [
-    Icons.favorite,
-    Icons.access_time,
-    Icons.edit,
-    Icons.person,
+  static const List<IconData> _selectedIcons = [
+    CupertinoIcons.heart_fill,
+    CupertinoIcons.clock_fill,
+    CupertinoIcons.person_2_fill,
+    CupertinoIcons.person_crop_circle_fill,
   ];
 
-  final List<String> _labels = [
+  static const List<String> _labels = [
     'Bugün',
     'Geçmiş',
     'Bağlantılar',
@@ -39,39 +40,41 @@ class _MimoBottomNavState extends State<MimoBottomNav> {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    final isNarrow = MediaQuery.sizeOf(context).width < 360;
     return Container(
-      height: AppDimens.buttonHeight + MediaQuery.of(context).padding.bottom,
+      height: 68 + bottomInset,
       decoration: BoxDecoration(
-        color: AppColors.background,
-        border: Border(
-          top: BorderSide(
-            color: AppColors.navBorder,
-            width: 1,
-          ),
-        ),
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.navBorder, width: 1)),
       ),
       child: SafeArea(
         top: false,
-        bottom: true,
+        // The outer container already includes the system inset in its height.
+        // Keep SafeArea from consuming it a second time; reserve it in padding.
+        bottom: false,
         child: Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).padding.bottom,
+            bottom: bottomInset,
             left: AppDimens.spacingM,
             right: AppDimens.spacingM,
-            top: AppDimens.spacingS,
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List.generate(4, (index) {
-              final isSelected = _selectedIndex == index;
-              return _buildNavItem(
-                context: context,
-                index: index,
-                isSelected: isSelected,
-                icon: _icons[index],
-                label: _labels[index],
-              );
-            }),
+            children: List.generate(
+              4,
+              (index) => Expanded(
+                child: _buildNavItem(
+                  context: context,
+                  index: index,
+                  isSelected: selectedIndex == index,
+                  icon: selectedIndex == index
+                      ? _selectedIcons[index]
+                      : _icons[index],
+                  label: _labels[index],
+                  isNarrow: isNarrow,
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -84,38 +87,52 @@ class _MimoBottomNavState extends State<MimoBottomNav> {
     required bool isSelected,
     required IconData icon,
     required String label,
+    required bool isNarrow,
   }) {
-    return GestureDetector(
-      onTap: () {
-        final container = ProviderScope.containerOf(context);
-        final auth = container.read(authNotifierProvider.notifier);
-        if (!auth.isSignedIn && index != 0) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Lütfen önce giriş yapın')),
-          );
-          return;
-        }
-        setState(() => _selectedIndex = index);
-        context.go(_routes[index]);
-      },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 20,
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          final container = ProviderScope.containerOf(context);
+          final auth = container.read(authNotifierProvider.notifier);
+          if (!auth.isSignedIn && index != 0) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Lütfen önce giriş yapın')),
+            );
+            return;
+          }
+          onSelect(index);
+        },
+        borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+        child: SizedBox.expand(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: isNarrow
+                      ? (isSelected ? 24 : 22)
+                      : (isSelected ? 27 : 25),
+                  color: isSelected
+                      ? AppColors.primary
+                      : AppColors.textSecondary,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: GoogleFonts.lora(
+                    fontSize: isNarrow ? 10 : 12,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -130,14 +147,14 @@ class MimoCreateFab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 72,
-      height: 44,
+      width: 100,
+      height: 56,
       decoration: BoxDecoration(
         color: AppColors.primary,
         borderRadius: BorderRadius.circular(AppDimens.radiusFull),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.4),
+            color: AppColors.primary.withValues(alpha: 0.24),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -148,16 +165,16 @@ class MimoCreateFab extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(AppDimens.radiusFull),
           onTap: onPressed,
-          child: const Center(
+          child: Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.edit, color: AppColors.textPrimary, size: 20),
-                SizedBox(width: 6),
+                const Icon(Icons.edit, color: Colors.white, size: 20),
+                const SizedBox(width: 6),
                 Text(
                   'Çiz',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
+                  style: GoogleFonts.lora(
+                    color: Colors.white,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),

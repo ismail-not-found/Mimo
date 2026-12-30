@@ -1,5 +1,6 @@
 /// Mimo — SectionHeader: bölüm başlığı + sağ tarafta metin butonu.
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 
 class SectionHeader extends StatelessWidget {
@@ -17,13 +18,16 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingL, vertical: AppDimens.spacingM),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimens.spacingL,
+        vertical: AppDimens.spacingM,
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: GoogleFonts.playfairDisplay(
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary,
@@ -32,7 +36,8 @@ class SectionHeader extends StatelessWidget {
           if (trailing != null || onTrailingTap != null)
             GestureDetector(
               onTap: onTrailingTap,
-              child: trailing ??
+              child:
+                  trailing ??
                   Text(
                     'Tümünü gör',
                     style: TextStyle(

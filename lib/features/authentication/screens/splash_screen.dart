@@ -2,7 +2,7 @@
 /// Auth oturumunu kontrol eder ve bir sonraki ekrana yönlendirir.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mimo/core/components/initial_avatar.dart';
+import 'package:mimo/core/components/mimo_logo.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:go_router/go_router.dart';
@@ -31,45 +31,50 @@ class SplashScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Mimo logo
-            const InitialAvatar(
-              name: 'Mimo',
-              size: 72,
-            ),
-            const SizedBox(height: AppDimens.spacingL),
-            // App name
-            Text(
-              AppStrings.appName,
-              style: const TextStyle(
-                fontSize: 40,
-                fontWeight: FontWeight.w900,
-                color: AppColors.textPrimary,
-                letterSpacing: -1,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppDimens.pagePadding),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const MimoLogo(size: 300),
+                      const SizedBox(height: AppDimens.spacingL),
+                      Text(
+                        AppStrings.appName,
+                        style: const TextStyle(
+                          fontSize: 40,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.textPrimary,
+                          letterSpacing: -1,
+                        ),
+                      ),
+                      const SizedBox(height: AppDimens.spacingS),
+                      const Text(
+                        'Özel bir kişiden küçük bir not.',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: AppColors.textSecondary,
+                          fontStyle: FontStyle.italic,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: AppDimens.spacingXxl),
+                      const _FloatingHearts(),
+                      if (authAsync.isLoading) ...[
+                        const SizedBox(height: AppDimens.spacingL),
+                        const CircularProgressIndicator(),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: AppDimens.spacingS),
-            // Subtitle
-            const Text(
-              'Özel bir kişiden küçük bir not.',
-              style: TextStyle(
-                fontSize: 16,
-                color: AppColors.textSecondary,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-            SizedBox(height: AppDimens.spacingXxl),
-            // Floating decorative illustrations
-            const _FloatingHearts(),
-            // Loading indicator
-            if (authAsync.isLoading) ...[
-              const SizedBox(height: AppDimens.spacingL),
-              const CircularProgressIndicator(),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -110,10 +115,7 @@ class _FloatingHeartsState extends State<_FloatingHearts>
       curve: Curves.easeInOut,
       builder: (context, value, child) {
         final y = offsetY + (value - 0.5) * 12;
-        return Transform.translate(
-          offset: Offset(offsetX, y),
-          child: child,
-        );
+        return Transform.translate(offset: Offset(offsetX, y), child: child);
       },
       child: Text(emoji, style: const TextStyle(fontSize: 24)),
     );
