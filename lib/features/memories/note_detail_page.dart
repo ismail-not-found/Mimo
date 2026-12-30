@@ -194,80 +194,69 @@ class _NoteContent extends StatelessWidget {
         const SizedBox(height: AppDimens.spacingL),
         Stack(
           children: [
-            Positioned.fill(
-              child: Container(
-                padding: const EdgeInsets.all(AppDimens.spacingM),
-                decoration: BoxDecoration(
-                  color: colorFromHex(note.backgroundColor),
-                  borderRadius: BorderRadius.circular(AppDimens.radiusHero),
-                  border: Border.all(color: AppColors.heroBorder),
-                ),
+            Container(
+              padding: EdgeInsets.fromLTRB(
+                AppDimens.spacingM,
+                AppDimens.spacingM,
+                AppDimens.spacingM,
+                AppDimens.spacingM + 20,
+              ),
+              decoration: BoxDecoration(
+                color: colorFromHex(note.backgroundColor),
+                borderRadius: BorderRadius.circular(AppDimens.radiusHero),
+                border: Border.all(color: AppColors.heroBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (note.imageUrl != null)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
+                      child: Image.network(
+                        note.imageUrl!,
+                        width: double.infinity,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const SizedBox(
+                          height: 180,
+                          child: Center(child: Icon(Icons.broken_image_outlined)),
+                        ),
+                      ),
+                    ),
+                  if (note.content?.trim().isNotEmpty == true && note.imageUrl == null)
+                    const SizedBox(height: AppDimens.spacingL),
+                  if (note.content?.trim().isNotEmpty == true && note.imageUrl == null)
+                    Text(
+                      note.content!,
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: textColorForBackground(
+                          colorFromHex(note.backgroundColor),
+                        ),
+                        height: 1.6,
+                      ),
+                    ),
+                  if (note.imageUrl == null &&
+                      note.content?.trim().isNotEmpty != true)
+                    const Text(
+                      'Bu notta içerik bulunmuyor.',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                ],
               ),
             ),
-            if (note.imageUrl != null)
-              Positioned(
-                left: AppDimens.spacingM,
-                right: AppDimens.spacingM,
-                top: AppDimens.spacingM,
-                bottom: AppDimens.spacingM + 28,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
-                  child: Image.network(
-                    note.imageUrl!,
-                    width: double.infinity,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const SizedBox(
-                      height: 180,
-                      child: Center(child: Icon(Icons.broken_image_outlined)),
-                    ),
-                  ),
-                ),
-              ),
             Positioned(
               right: 14,
               bottom: 12,
-              child: SizedBox(
-                width: double.infinity,
-                child: Text(
-                  senderName,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.white.withOpacity(0.65),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              child: Text(
+                senderName,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.white.withOpacity(0.65),
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (note.content?.trim().isNotEmpty == true && note.imageUrl == null)
-              Positioned(
-                left: AppDimens.spacingM,
-                right: AppDimens.spacingM,
-                top: AppDimens.spacingM,
-                bottom: AppDimens.spacingM + 28,
-                child: Text(
-                  note.content!,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: textColorForBackground(
-                      colorFromHex(note.backgroundColor),
-                    ),
-                    height: 1.6,
-                  ),
-                ),
-              ),
-            if (note.imageUrl == null &&
-                note.content?.trim().isNotEmpty != true)
-              Positioned(
-                left: AppDimens.spacingM,
-                right: AppDimens.spacingM,
-                top: AppDimens.spacingM,
-                bottom: AppDimens.spacingM + 28,
-                child: const Text(
-                  'Bu notta içerik bulunmuyor.',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
-              ),
           ],
         ),
         const SizedBox(height: AppDimens.spacingL),

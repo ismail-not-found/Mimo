@@ -295,92 +295,154 @@ class _LatestNoteCard extends StatelessWidget {
       onTap: onOpen,
       child: Stack(
         children: [
-          Positioned.fill(
-            child: Container(
-              padding: const EdgeInsets.all(AppDimens.spacingL),
-              decoration: BoxDecoration(
-                color: AppColors.heroCard,
-                borderRadius: BorderRadius.circular(AppDimens.radiusHero),
-                border: Border.all(color: AppColors.heroBorder),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x12000000),
-                    blurRadius: 14,
-                    offset: Offset(0, 5),
+          Container(
+            padding: EdgeInsets.fromLTRB(
+              AppDimens.spacingL,
+              AppDimens.spacingL,
+              AppDimens.spacingL,
+              AppDimens.spacingL + 20,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.heroCard,
+              borderRadius: BorderRadius.circular(AppDimens.radiusHero),
+              border: Border.all(color: AppColors.heroBorder),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x12000000),
+                  blurRadius: 14,
+                  offset: Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    InitialAvatar(
+                      name: entry.displayName,
+                      size: 36,
+                      backgroundColor: const Color(0xFF2F6265),
+                      textColor: Colors.white,
+                    ),
+                    const SizedBox(width: AppDimens.spacingS),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.isPersonal
+                                ? 'Kendin'
+                                : entry.isIncoming
+                                ? entry.displayName
+                                : 'Sen',
+                            style: GoogleFonts.playfairDisplay(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            DateFormat(
+                              'd MMM, HH:mm',
+                              'tr_TR',
+                            ).format(note.createdAt.toLocal()),
+                            style: GoogleFonts.lora(
+                              fontSize: 13,
+                              fontStyle: FontStyle.italic,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.open_in_full, color: AppColors.textSecondary),
+                  ],
+                ),
+                if (note.imageUrl != null) ...[
+                  const SizedBox(height: AppDimens.spacingL),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
+                    child: Image.network(
+                      note.imageUrl!,
+                      width: double.infinity,
+                      height: 300,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const SizedBox(
+                        height: 120,
+                        child: Center(child: Icon(Icons.broken_image_outlined)),
+                      ),
+                    ),
                   ),
                 ],
-              ),
+                if (note.content?.isNotEmpty == true) ...[
+                  const SizedBox(height: AppDimens.spacingL),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppDimens.spacingM),
+                    decoration: BoxDecoration(
+                      color: colorFromHex(note.backgroundColor),
+                      borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+                    ),
+                    child: Text(
+                      note.content!,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: textColorForBackground(
+                          colorFromHex(note.backgroundColor),
+                        ),
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppDimens.spacingL),
+                if (entry.isIncoming && !note.isSeen)
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: onSeen,
+                      icon: const Icon(Icons.check, size: 16),
+                      label: Text(
+                        'Görüldü olarak işaretle',
+                        style: GoogleFonts.lora(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          decoration: TextDecoration.underline,
+                          decorationColor: AppColors.primary,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    'Notu açmak için dokun',
+                    style: GoogleFonts.lora(color: AppColors.textSecondary),
+                    textAlign: TextAlign.center,
+                  ),
+              ],
             ),
           ),
-          if (note.imageUrl != null)
-            Positioned(
-              left: AppDimens.spacingL,
-              right: AppDimens.spacingL,
-              top: AppDimens.spacingL + 56,
-              bottom: AppDimens.spacingL + 28,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
-                child: Image.network(
-                  note.imageUrl!,
-                  width: double.infinity,
-                  height: 300,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const SizedBox(
-                    height: 120,
-                    child: Center(child: Icon(Icons.broken_image_outlined)),
-                  ),
-                ),
-              ),
-            ),
           Positioned(
             right: 14,
             bottom: 12,
-            child: SizedBox(
-              width: double.infinity,
-              child: Text(
-                entry.isPersonal
-                    ? 'Kendin'
-                    : entry.isIncoming
-                    ? entry.displayName
-                    : 'Sen',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Colors.white.withOpacity(0.65),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            child: Text(
+              entry.isPersonal
+                  ? 'Kendin'
+                  : entry.isIncoming
+                  ? entry.displayName
+                  : 'Sen',
+              style: TextStyle(
+                fontSize: 11,
+                color: Colors.white.withOpacity(0.65),
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (note.content?.trim().isNotEmpty == true && note.imageUrl == null)
-            Positioned(
-              left: AppDimens.spacingL,
-              right: AppDimens.spacingL,
-              top: AppDimens.spacingL,
-              bottom: AppDimens.spacingL + 28,
-              child: Text(
-                note.content!,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: textColorForBackground(
-                    colorFromHex(note.backgroundColor),
-                  ),
-                  height: 1.5,
-                ),
-              ),
-            ),
-          if (note.imageUrl == null &&
-              note.content?.trim().isNotEmpty != true)
-            Positioned(
-              left: AppDimens.spacingL,
-              right: AppDimens.spacingL,
-              top: AppDimens.spacingL,
-              bottom: AppDimens.spacingL + 28,
-              child: const Text(
-                'Bu notta içerik bulunmuyor.',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
         ],
       ),
     );
