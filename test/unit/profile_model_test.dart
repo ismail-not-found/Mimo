@@ -8,6 +8,7 @@ void main() {
       'id': 'u123',
       'nickname': 'ismail',
       'avatar_url': null,
+      'avatar_emoji': null,
       'created_at': '2026-01-01T00:00:00.000Z',
       'updated_at': '2026-01-02T00:00:00.000Z',
       'onboarding_completed': false,

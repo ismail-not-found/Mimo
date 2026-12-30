@@ -1,5 +1,4 @@
-/// Mimo — Tema tanımı.
-/// Koyu tema: Plus Jakarta Sans, #111316 zemin, #3563E9 primary.
+/// Mimo — Kâğıt ve kiremit renkli açık tema.
 ///
 /// Tüm renk, yazı stili, radius ve boşluk token'ları `ThemeData` +
 /// `MimoThemeExtension` ile tek yerde tanımlanır. Widget içinde sabit renk
@@ -13,21 +12,21 @@ import 'package:google_fonts/google_fonts.dart';
 class AppTheme {
   AppTheme._();
 
-  /// Koyu tema — tek kaynak.
-  static ThemeData get dark {
+  /// Ana uygulama teması.
+  static ThemeData get light {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       scaffoldBackgroundColor: AppColors.background,
-      colorScheme: const ColorScheme.dark(
-        brightness: Brightness.dark,
+      colorScheme: const ColorScheme.light(
+        brightness: Brightness.light,
         primary: AppColors.primary,
         secondary: AppColors.surfaceRaised,
         surface: AppColors.surface,
-        onPrimary: AppColors.textPrimary,
+        onPrimary: Colors.white,
         onSecondary: AppColors.textPrimary,
         onSurface: AppColors.textPrimary,
-        onError: AppColors.textPrimary,
+        onError: Colors.white,
         error: AppColors.danger,
       ),
       textTheme: _textTheme,
@@ -68,7 +67,9 @@ class AppTheme {
       tooltipTheme: const TooltipThemeData(
         decoration: BoxDecoration(
           color: AppColors.surfaceRaised,
-          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusInput)),
+          borderRadius: BorderRadius.all(
+            Radius.circular(AppDimens.radiusInput),
+          ),
         ),
         textStyle: TextStyle(color: AppColors.textPrimary, fontSize: 12),
       ),
@@ -78,13 +79,11 @@ class AppTheme {
           TargetPlatform.iOS: ZoomPageTransitionsBuilder(),
         },
       ),
-      extensions: const [
-        MimoThemeExtension(),
-      ],
+      extensions: const [MimoThemeExtension()],
     );
   }
 
-  // MARK: - Typography (Plus Jakarta Sans)
+  // MARK: - Typography
 
   static TextTheme get _textTheme {
     return TextTheme(
@@ -162,13 +161,15 @@ class AppTheme {
     return ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.textPrimary,
+        foregroundColor: Colors.white,
         elevation: 0,
         shadowColor: AppColors.shadowColor,
         minimumSize: const Size(double.infinity, AppDimens.buttonHeight),
         padding: const EdgeInsets.symmetric(vertical: 12),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusInput)),
+          borderRadius: BorderRadius.all(
+            Radius.circular(AppDimens.radiusInput),
+          ),
         ),
         textStyle: const TextStyle(
           fontSize: 14,
@@ -187,7 +188,9 @@ class AppTheme {
         minimumSize: const Size(double.infinity, AppDimens.buttonHeight),
         padding: const EdgeInsets.symmetric(vertical: 12),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusInput)),
+          borderRadius: BorderRadius.all(
+            Radius.circular(AppDimens.radiusInput),
+          ),
         ),
         textStyle: const TextStyle(
           fontSize: 14,
@@ -202,11 +205,13 @@ class AppTheme {
     return FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.textPrimary,
+        foregroundColor: Colors.white,
         minimumSize: const Size(double.infinity, AppDimens.buttonHeight),
         padding: const EdgeInsets.symmetric(vertical: 12),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusInput)),
+          borderRadius: BorderRadius.all(
+            Radius.circular(AppDimens.radiusInput),
+          ),
         ),
       ),
     );
@@ -328,7 +333,8 @@ class PaperCard extends StatelessWidget {
       padding: padding ?? const EdgeInsets.all(AppDimens.spacingL),
       decoration: BoxDecoration(
         color: color ?? AppColors.surface,
-        borderRadius: borderRadius ?? BorderRadius.circular(AppDimens.radiusCard),
+        borderRadius:
+            borderRadius ?? BorderRadius.circular(AppDimens.radiusCard),
         boxShadow: [
           BoxShadow(
             color: AppColors.shadowColor,

@@ -41,52 +41,62 @@ final noteFeedProvider = StreamProvider.family<List<NoteFeedEntry>, String>((
   ref,
   userId,
 ) {
+  final profileCache = <String, Profile?>{};
   return ref.watch(userNotesStreamProvider(userId).stream).asyncMap((
     notes,
   ) async {
     final profileRemote = ProfileRemoteDataSource();
     final participantIds = notes
+        .where((note) => note.senderId != note.recipientId)
         .map(
           (note) => note.senderId == userId ? note.recipientId : note.senderId,
         )
         .toSet();
     final profiles = <String, Profile?>{};
     await Future.wait(
-      participantIds.map((id) async {
+      participantIds.where((id) => !profileCache.containsKey(id)).map((
+        id,
+      ) async {
         try {
-          profiles[id] = await profileRemote.getProfile(id);
+          profileCache[id] = await profileRemote.getProfile(id);
         } catch (_) {
-          profiles[id] = null;
+          profileCache[id] = null;
         }
       }),
     );
+    profiles.addAll(profileCache);
     final entries = notes
         .map((note) {
-          final otherUserId = note.senderId == userId
+          final isPersonal = note.senderId == note.recipientId;
+          final otherUserId = isPersonal
+              ? null
+              : note.senderId == userId
               ? note.recipientId
               : note.senderId;
           return NoteFeedEntry(
             note: note,
-            otherUser: profiles[otherUserId],
-            isIncoming: note.recipientId == userId,
+            otherUser: otherUserId == null ? null : profiles[otherUserId],
+            isIncoming: !isPersonal && note.recipientId == userId,
           );
         })
         .toList(growable: false);
-    NoteFeedEntry? latestIncoming;
+    NoteFeedEntry? widgetEntry;
     for (final entry in entries) {
-      if (entry.isIncoming) {
-        latestIncoming = entry;
+      if (entry.isIncoming || entry.isPersonal) {
+        widgetEntry = entry;
         break;
       }
     }
-    if (latestIncoming != null) {
+    if (widgetEntry != null) {
       try {
         await WidgetChannelService.saveWidgetData(
-          senderNickname: latestIncoming.displayName,
-          notePreview: latestIncoming.note.content ?? '',
-          imageUrl: latestIncoming.note.imageUrl,
-          paperColor: '#FEFBF4',
-          createdAt: latestIncoming.note.createdAt.toUtc().toIso8601String(),
+          senderNickname: widgetEntry.isPersonal
+              ? 'Kendin'
+              : widgetEntry.displayName,
+          notePreview: widgetEntry.note.content ?? '',
+          imageUrl: widgetEntry.note.imageUrl,
+          paperColor: widgetEntry.note.backgroundColor,
+          createdAt: widgetEntry.note.createdAt.toUtc().toIso8601String(),
         );
       } catch (e) {
         debugPrint('Gelen not widget ile eşitlenemedi: $e');
@@ -106,7 +116,9 @@ class NoteFeedEntry {
   final Note note;
   final Profile? otherUser;
   final bool isIncoming;
-  String get displayName => otherUser?.nickname ?? 'Bağlantın';
+  bool get isPersonal => note.senderId == note.recipientId;
+  String get displayName =>
+      isPersonal ? 'Kendin' : otherUser?.nickname ?? 'Bağlantın';
 }
 
 /// Not gönderme işlemi. Çevrimdışıysa notı kuyraya alır.
@@ -126,6 +138,7 @@ class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
     required NoteType type,
     String? content,
     String? imageUrl,
+    String backgroundColor = '#FEFBF4',
     Uint8List? imageBytes,
     String? senderNickname,
     DateTime? expirationDate,
@@ -143,6 +156,7 @@ class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
           type: type,
           content: content,
           imageUrl: imageUrl,
+          backgroundColor: backgroundColor,
           imageBytes: imageBytes,
           senderNickname: senderNickname,
           expirationDate: expirationDate,
@@ -163,6 +177,7 @@ class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
         type: type,
         content: content,
         imageUrl: imageUrl,
+        backgroundColor: backgroundColor,
         imageBytes: imageBytes,
         expirationDate: expirationDate,
       );
@@ -181,6 +196,7 @@ class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
     required NoteType type,
     String? content,
     String? imageUrl,
+    required String backgroundColor,
     Uint8List? imageBytes,
     String? senderNickname,
     DateTime? expirationDate,
@@ -192,6 +208,7 @@ class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
       'type': type.value,
       'content': content,
       'imageUrl': imageUrl,
+      'backgroundColor': backgroundColor,
       if (imageBytes != null) 'imageBytes': base64Encode(imageBytes),
       'senderNickname': senderNickname,
       'expirationDate': expirationDate?.toUtc().toIso8601String(),

@@ -164,6 +164,44 @@ class _NoteContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final note = entry.note;
     final senderName = entry.isIncoming ? entry.displayName : 'Sen';
+
+    final contentWidget = note.imageUrl != null
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
+            child: Image.network(
+              note.imageUrl!,
+              width: double.infinity,
+              height: double.infinity,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const SizedBox(
+                height: 180,
+                child: Center(child: Icon(Icons.broken_image_outlined)),
+              ),
+            ),
+          )
+        : Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: BoxDecoration(
+              color: colorFromHex(note.backgroundColor),
+              borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              note.content?.isNotEmpty == true
+                  ? note.content!
+                  : 'Bu notta içerik bulunmuyor.',
+              style: TextStyle(
+                fontSize: 16,
+                color: textColorForBackground(
+                  colorFromHex(note.backgroundColor),
+                ),
+                height: 1.6,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          );
+
     return ListView(
       padding: const EdgeInsets.all(AppDimens.pagePadding),
       children: [
@@ -194,67 +232,38 @@ class _NoteContent extends StatelessWidget {
         const SizedBox(height: AppDimens.spacingL),
         Stack(
           children: [
-            Container(
-              padding: EdgeInsets.fromLTRB(
-                AppDimens.spacingM,
-                AppDimens.spacingM,
-                AppDimens.spacingM,
-                AppDimens.spacingM + 20,
-              ),
-              decoration: BoxDecoration(
-                color: colorFromHex(note.backgroundColor),
-                borderRadius: BorderRadius.circular(AppDimens.radiusHero),
-                border: Border.all(color: AppColors.heroBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (note.imageUrl != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
-                      child: Image.network(
-                        note.imageUrl!,
-                        width: double.infinity,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const SizedBox(
-                          height: 180,
-                          child: Center(child: Icon(Icons.broken_image_outlined)),
-                        ),
-                      ),
-                    ),
-                  if (note.content?.trim().isNotEmpty == true && note.imageUrl == null)
-                    const SizedBox(height: AppDimens.spacingL),
-                  if (note.content?.trim().isNotEmpty == true && note.imageUrl == null)
-                    Text(
-                      note.content!,
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: textColorForBackground(
-                          colorFromHex(note.backgroundColor),
-                        ),
-                        height: 1.6,
-                      ),
-                    ),
-                  if (note.imageUrl == null &&
-                      note.content?.trim().isNotEmpty != true)
-                    const Text(
-                      'Bu notta içerik bulunmuyor.',
-                      style: TextStyle(color: AppColors.textSecondary),
-                    ),
-                ],
+            Positioned.fill(
+              child: Container(
+                padding: const EdgeInsets.all(AppDimens.spacingM),
+                decoration: BoxDecoration(
+                  color: colorFromHex(note.backgroundColor),
+                  borderRadius: BorderRadius.circular(AppDimens.radiusHero),
+                  border: Border.all(color: AppColors.heroBorder),
+                ),
               ),
             ),
             Positioned(
-              right: 14,
-              bottom: 12,
-              child: Text(
-                senderName,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Colors.white.withOpacity(0.65),
+              left: AppDimens.spacingM,
+              top: AppDimens.spacingM,
+              right: AppDimens.spacingM * 3,
+              bottom: AppDimens.spacingM + 20,
+              child: contentWidget,
+            ),
+            Positioned(
+              right: AppDimens.spacingM,
+              bottom: AppDimens.spacingM,
+              child: SizedBox(
+                width: AppDimens.spacingM * 4,
+                child: Text(
+                  senderName,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.white.withOpacity(0.65),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],

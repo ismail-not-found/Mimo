@@ -22,55 +22,24 @@ class SupabaseConfig {
   );
 }
 
-// MARK: - Renk paleti (koyu tema)
+// MARK: - Renk paleti (ılık kâğıt, mürekkep ve kiremit)
 class AppColors {
-  /// Background — #111316
-  static const Color background = Color(0xFF111316);
-
-  /// Surface — #1B1E24
-  static const Color surface = Color(0xFF1B1E24);
-
-  /// SurfaceRaised — #252932
-  static const Color surfaceRaised = Color(0xFF252932);
-
-  /// Hero card — #141619
-  static const Color heroCard = Color(0xFF141619);
-
-  /// Hero border — #2A2C2F
-  static const Color heroBorder = Color(0xFF2A2C2F);
-
-  /// Divider — #303339
-  static const Color divider = Color(0xFF303339);
-
-  /// Nav border — #232528
-  static const Color navBorder = Color(0xFF232528);
-
-  /// Primary — #3563E9
-  static const Color primary = Color(0xFF3563E9);
-
-  /// Primary soft — #1D2538
-  static const Color primarySoft = Color(0xFF1D2538);
-
-  /// Icon tile — #1F2944
-  static const Color iconTile = Color(0xFF1F2944);
-
-  /// Unread on primary — #93C5FD
-  static const Color unreadOnPrimary = Color(0xFF93C5FD);
-
-  /// Danger — #D94F4F
-  static const Color danger = Color(0xFFD94F4F);
-
-  /// Danger soft — #2A2020
-  static const Color dangerSoft = Color(0xFF2A2020);
-
-  /// Paper — #FEFBF4
-  static const Color paper = Color(0xFFFEFBF4);
-
-  /// Text primary — #F7F8FA
-  static const Color textPrimary = Color(0xFFF7F8FA);
-
-  /// Text secondary — #9AA0AA
-  static const Color textSecondary = Color(0xFF9AA0AA);
+  static const Color background = Color(0xFFF3EEE5);
+  static const Color surface = Color(0xFFFBF8F1);
+  static const Color surfaceRaised = Color(0xFFE8E0D2);
+  static const Color heroCard = Color(0xFFFBF8F1);
+  static const Color heroBorder = Color(0xFFD8CDBB);
+  static const Color divider = Color(0xFFE3D8C6);
+  static const Color navBorder = Color(0xFFD8CDBB);
+  static const Color primary = Color(0xFFC7442F);
+  static const Color primarySoft = Color(0xFFF3D9D1);
+  static const Color iconTile = Color(0xFFEFE6D8);
+  static const Color unreadOnPrimary = Color(0xFF2F6265);
+  static const Color danger = Color(0xFFB83925);
+  static const Color dangerSoft = Color(0xFFF6DCD5);
+  static const Color paper = Color(0xFFEAE3D7);
+  static const Color textPrimary = Color(0xFF28221D);
+  static const Color textSecondary = Color(0xFF7A6F63);
 
   // Geriye uyumluluk alias'ları (eski kod kalmadıktan sonra kaldırılabilir)
   static const Color scaffoldBackground = background;

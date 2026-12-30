@@ -17,7 +17,7 @@ Mimo, iki kişinin birbirine özel metin ve çizim notları göndermesi için bi
    flutter pub get
    ```
 
-2. `supabase/migrations` içindeki SQL dosyalarını numara sırasıyla Supabase projesine uygula (`001`–`005`). Bu dosyalar profil/ilişki/not şemasını, RLS kurallarını, Storage bucket’larını ve güvenli davet RPC’lerini kurar.
+2. `supabase/migrations` içindeki SQL dosyalarını numara sırasıyla Supabase projesine uygula (`001`–`011`). Bu dosyalar profil/ilişki/not şemasını, RLS kurallarını, Storage bucket’larını, güvenli davet RPC’lerini, Realtime yayınını, kişisel not desteğini, çizim görselleri için Storage erişimini, not arka planı seçimini, not silmeyi ve not Realtime yayınını kurar.
 
 3. Uygulamayı Supabase proje bilgileriyle başlat:
 

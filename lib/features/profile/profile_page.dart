@@ -187,30 +187,10 @@ class ProfilePage extends ConsumerWidget {
     WidgetRef ref,
     String currentNickname,
   ) async {
-    final controller = TextEditingController(text: currentNickname);
     final value = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Takma adı düzenle'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 30,
-          decoration: const InputDecoration(labelText: 'Takma ad'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Vazgeç'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Kaydet'),
-          ),
-        ],
-      ),
+      builder: (_) => _EditNicknameDialog(initialNickname: currentNickname),
     );
-    controller.dispose();
     if (value == null || !context.mounted) return;
     final success = await ref
         .read(authNotifierProvider.notifier)
@@ -242,6 +222,52 @@ class ProfilePage extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _EditNicknameDialog extends StatefulWidget {
+  const _EditNicknameDialog({required this.initialNickname});
+
+  final String initialNickname;
+
+  @override
+  State<_EditNicknameDialog> createState() => _EditNicknameDialogState();
+}
+
+class _EditNicknameDialogState extends State<_EditNicknameDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialNickname);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Takma adı düzenle'),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      maxLength: 30,
+      decoration: const InputDecoration(labelText: 'Takma ad'),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Vazgeç'),
+      ),
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(_controller.text),
+        child: const Text('Kaydet'),
+      ),
+    ],
+  );
 }
 
 class _ProfileAvatar extends StatelessWidget {

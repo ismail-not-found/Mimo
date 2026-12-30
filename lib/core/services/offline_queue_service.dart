@@ -28,7 +28,8 @@ class OfflineQueueService {
 
   /// Kuyruktaki not sayısı.
   int get pendingCount {
-    final keys = _box?.keys.where((k) => k.toString().startsWith('pending_note_')) ?? [];
+    final keys =
+        _box?.keys.where((k) => k.toString().startsWith('pending_note_')) ?? [];
     return keys.length;
   }
 
@@ -45,7 +46,8 @@ class OfflineQueueService {
 
   /// Tüm bekleyen notları getirir.
   List<Map<String, dynamic>> getAllAsMaps() {
-    final keys = _box?.keys.where((k) => k.toString().startsWith('pending_note_')) ?? [];
+    final keys =
+        _box?.keys.where((k) => k.toString().startsWith('pending_note_')) ?? [];
     final result = <Map<String, dynamic>>[];
     for (final key in keys) {
       final data = _box?.get(key);
@@ -91,6 +93,7 @@ class OfflineQueueService {
             ),
             content: p['content'],
             imageUrl: p['imageUrl'],
+            backgroundColor: p['backgroundColor'] as String? ?? '#FEFBF4',
             imageBytes: p['imageBytes'] == null
                 ? null
                 : base64Decode(p['imageBytes'] as String),

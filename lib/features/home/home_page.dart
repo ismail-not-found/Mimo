@@ -331,18 +331,6 @@ class _LatestNoteCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            entry.isPersonal
-                                ? 'Kendin'
-                                : entry.isIncoming
-                                ? entry.displayName
-                                : 'Sen',
-                            style: GoogleFonts.playfairDisplay(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          Text(
                             DateFormat(
                               'd MMM, HH:mm',
                               'tr_TR',
@@ -427,20 +415,24 @@ class _LatestNoteCard extends StatelessWidget {
             ),
           ),
           Positioned(
-            right: 14,
-            bottom: 12,
-            child: Text(
-              entry.isPersonal
-                  ? 'Kendin'
-                  : entry.isIncoming
-                  ? entry.displayName
-                  : 'Sen',
-              style: TextStyle(
-                fontSize: 11,
-                color: Colors.white.withOpacity(0.65),
+            right: AppDimens.spacingM,
+            bottom: AppDimens.spacingM,
+            child: SizedBox(
+              width: AppDimens.spacingM * 4,
+              child: Text(
+                entry.isPersonal
+                    ? 'Kendin'
+                    : entry.isIncoming
+                    ? entry.displayName
+                    : 'Sen',
+                style: TextStyle(
+                  fontSize: 10,
+                  color: Colors.white.withOpacity(0.65),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

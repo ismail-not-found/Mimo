@@ -13,74 +13,97 @@ class ConnectionSuccessScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const SizedBox(height: 40),
-              // Two avatars with heart between them
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _AvatarBubble(emoji: '🐰'),
-                  const SizedBox(width: AppDimens.spacingM),
-                  const Text('❤️', style: TextStyle(fontSize: 40)),
-                  const SizedBox(width: AppDimens.spacingM),
-                  _AvatarBubble(emoji: '🐱'),
-                ],
-              ),
-              const SizedBox(height: AppDimens.spacingL),
-              // Heading
-              Text(
-                'Bağlantı kuruldu!',
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxHeight < 650;
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimens.pagePadding,
+                    vertical: AppDimens.spacingM,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _AvatarBubble(emoji: '🐰'),
+                          const SizedBox(width: AppDimens.spacingM),
+                          const Text('❤️', style: TextStyle(fontSize: 40)),
+                          const SizedBox(width: AppDimens.spacingM),
+                          _AvatarBubble(emoji: '🐱'),
+                        ],
+                      ),
+                      const SizedBox(height: AppDimens.spacingL),
+                      const Text(
+                        'Bağlantı kuruldu!',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: AppDimens.spacingS),
+                      const Text(
+                        'İkinize özel küçük notlar için hazırsınız.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      SizedBox(
+                        height: compact
+                            ? AppDimens.spacingL
+                            : AppDimens.spacingXxl,
+                      ),
+                      Container(
+                        width: compact ? 160 : 200,
+                        height: compact ? 128 : 160,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(
+                            AppDimens.radiusCard,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.shadowColor,
+                              blurRadius: AppDimens.shadowBlur,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Text(
+                            '📝',
+                            style: TextStyle(fontSize: compact ? 52 : 64),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: compact
+                            ? AppDimens.spacingL
+                            : AppDimens.spacingXxl,
+                      ),
+                      SizedBox(
+                        width: double.infinity,
+                        height: AppDimens.buttonHeight,
+                        child: PillButton(
+                          text: 'İlk notu bırak',
+                          variant: PillButtonVariant.primary,
+                          onPressed: () => context.go(AppRoutes.create),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                textAlign: TextAlign.center,
               ),
-              const SizedBox(height: AppDimens.spacingS),
-              // Subtitle
-              Text(
-                'İkinize özel küçük notlar için hazırsınız.',
-                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppDimens.spacingXxl),
-              // Sticky note illustration
-              Container(
-                width: 200,
-                height: 160,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(AppDimens.radiusCard),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.shadowColor,
-                      blurRadius: AppDimens.shadowBlur,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: const Center(
-                  child: Text('📝', style: TextStyle(fontSize: 64)),
-                ),
-              ),
-              const SizedBox(height: AppDimens.spacingXxl),
-              // Button
-              SizedBox(
-                width: double.infinity,
-                height: AppDimens.buttonHeight,
-                child: PillButton(
-                  text: 'İlk notu bırak',
-                  variant: PillButtonVariant.primary,
-                  onPressed: () => context.go(AppRoutes.create),
-                ),
-              ),
-              const SizedBox(height: 40),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

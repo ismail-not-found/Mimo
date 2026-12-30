@@ -1,4 +1,4 @@
-/// Mimo — Uygulama logosu (mimo-logo.svg → PNG asset).
+/// Mimo — Uygulama logosu (image.png asset).
 /// Splash, ana ekran ve widget önizlemelerinde kullanılır.
 /// Tek logo (yazılı/yazısız ayrımı yok), tüm yerlerde aynı asset kullanılır.
 import 'package:flutter/material.dart';
@@ -12,7 +12,7 @@ class MimoLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      'assets/images/mimo-logo.png',
+      'assets/images/image.png',
       width: size,
       height: size,
       fit: BoxFit.contain,

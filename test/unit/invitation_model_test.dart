@@ -7,13 +7,14 @@ void main() {
     const json = {
       'id': 'i1',
       'code': 'ABC123',
-      'inviterId': 'u1',
-      'inviteeId': null,
+      'inviter_id': 'u1',
+      'invitee_id': null,
       'status': 'pending',
-      'expiresAt': '2026-12-31T23:59:59.999Z',
-      'createdAt': '2026-01-01T00:00:00.000Z',
-      'acceptedAt': null,
-      'relationshipId': null,
+      'expires_at': '2026-12-31T23:59:59.999Z',
+      'created_at': '2026-01-01T00:00:00.000Z',
+      'accepted_at': null,
+      'relationship_id': null,
+      'inviter_nickname': null,
     };
 
     test('fromJson reads all fields', () {

@@ -1,3 +1,10 @@
 <resources>
-    <string name="widget_description">Mimo Widget</string>
+    <string name="widget_1x1_label">Mimo 1x1</string>
+    <string name="widget_2x1_label">Mimo 2x1</string>
+    <string name="widget_2x2_label">Mimo 2x2</string>
+    <string name="widget_3x1_label">Mimo 3x1</string>
+    <string name="widget_description">Ana ekranda Mimo notunu gösterir.</string>
+    <string name="widget_1x1_description">Mimo notunu 1x1 küçük karede gösterir.</string>
+    <string name="widget_small_description">Mimo notunu 2×1 yatay kartta gösterir.</string>
+    <string name="widget_3x1_description">Mimo notunu 3x1 yatay kartta gösterir.</string>
 </resources>

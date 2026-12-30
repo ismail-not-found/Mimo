@@ -17,7 +17,10 @@ class DrawingController extends ChangeNotifier {
   DrawingStroke? _currentStroke;
 
   /// Mevcut çizim çizgilerinin listesi.
-  List<DrawingStroke> get strokes => List.unmodifiable(_strokes);
+  List<DrawingStroke> get strokes => List.unmodifiable([
+    ..._strokes,
+    if (_currentStroke != null) _currentStroke!,
+  ]);
 
   /// Çizim boş mu?
   bool get isEmpty => _strokes.isEmpty;
@@ -48,15 +51,10 @@ class DrawingController extends ChangeNotifier {
   /// [offset] 0–1 aralığında normalize edilmiş koordinat.
   void addPoint(Offset offset, double pressure) {
     if (_currentStroke == null) return;
-
-    _currentStroke = DrawingStroke(
-      points: [
-        ..._currentStroke!.points,
-        DrawingPoint(offset: offset, pressure: pressure),
-      ],
-      color: _currentStroke!.color,
-      strokeWidth: _currentStroke!.strokeWidth,
-      isEraser: _currentStroke!.isEraser,
+    // Append in place instead of copying every previous point for each touch
+    // event. Copying made long strokes progressively more expensive.
+    _currentStroke!.points.add(
+      DrawingPoint(offset: offset, pressure: pressure),
     );
     notifyListeners();
   }
@@ -109,9 +107,17 @@ class DrawingController extends ChangeNotifier {
 
   /// Şeffaf PNG export eder (strokes ile boyanmış, arkaplan şeffaf).
   /// [width] ve [height] piksel cinsinden çıktı boyutu (ör. 1024×1024).
-  Future<Uint8List> exportPNG({required int width, required int height}) async {
+  Future<Uint8List> exportPNG({
+    required int width,
+    required int height,
+    Color backgroundColor = AppColors.paper,
+  }) async {
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      Paint()..color = backgroundColor,
+    );
 
     for (final stroke in strokes) {
       final paint = Paint()

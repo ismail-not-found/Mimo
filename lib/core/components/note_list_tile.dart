@@ -1,5 +1,6 @@
 /// Mimo — NoteListTile: not satırı (56px kare görsel, ad, saat, önizleme, durum noktası).
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 
 class NoteListTile extends StatelessWidget {
@@ -27,7 +28,7 @@ class NoteListTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: AppDimens.avatarMedium,
+        height: 68,
         padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingL),
         decoration: BoxDecoration(
           color: AppColors.surface,
@@ -49,7 +50,7 @@ class NoteListTile extends StatelessWidget {
                       Expanded(
                         child: Text(
                           name,
-                          style: const TextStyle(
+                          style: GoogleFonts.playfairDisplay(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textPrimary,
@@ -74,8 +75,9 @@ class NoteListTile extends StatelessWidget {
                     children: [
                       Text(
                         time,
-                        style: const TextStyle(
+                        style: GoogleFonts.lora(
                           fontSize: 13,
+                          fontStyle: FontStyle.italic,
                           fontWeight: FontWeight.w400,
                           color: AppColors.textSecondary,
                         ),
@@ -89,7 +91,7 @@ class NoteListTile extends StatelessWidget {
             Expanded(
               child: Text(
                 preview,
-                style: const TextStyle(
+                style: GoogleFonts.lora(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: AppColors.textSecondary,

@@ -8,6 +8,7 @@ import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
 import 'package:mimo/core/services/connectivity_service.dart';
 import 'package:mimo/core/services/offline_queue_service.dart';
+import 'package:mimo/core/utilities/color_utils.dart';
 import 'package:mimo/data/models/note.dart';
 import 'package:mimo/features/drawing/drawing_controller.dart';
 import 'package:mimo/features/drawing/drawing_canvas.dart';
@@ -27,6 +28,7 @@ class NoteEditorPage extends ConsumerStatefulWidget {
 class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   late DrawingController _controller;
   Color _selectedColor = AppColors.primary;
+  Color _selectedBackgroundColor = AppColors.paper;
   double _selectedWidth = 6.0;
   String _shortNote = '';
   bool _isSending = false;
@@ -48,6 +50,9 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final compactTools =
+        MediaQuery.viewInsetsOf(context).bottom > 0 ||
+        MediaQuery.sizeOf(context).height < 650;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -59,7 +64,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
               child: Container(
                 margin: const EdgeInsets.all(AppDimens.pagePadding),
                 decoration: BoxDecoration(
-                  color: AppColors.paper,
+                  color: _selectedBackgroundColor,
                   borderRadius: BorderRadius.circular(AppDimens.radiusHero),
                   border: Border.all(color: AppColors.divider, width: 1),
                 ),
@@ -67,12 +72,12 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
                   borderRadius: BorderRadius.circular(AppDimens.radiusHero),
                   child: DrawingCanvas(
                     controller: _controller,
-                    backgroundColor: AppColors.paper,
+                    backgroundColor: _selectedBackgroundColor,
                   ),
                 ),
               ),
             ),
-            _buildToolPanel(),
+            _buildToolPanel(compact: compactTools),
           ],
         ),
       ),
@@ -80,6 +85,9 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   }
 
   Widget _buildHeader() {
+    final isNarrow = MediaQuery.sizeOf(context).width < 360;
+    final actionSize = isNarrow ? 36.0 : AppDimens.iconButtonSize;
+    final sendWidth = isNarrow ? 80.0 : 96.0;
     return Container(
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.divider)),
@@ -97,8 +105,14 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
             children: [
               CircleIconButton(
                 icon: Icons.close,
-                onPressed: () => context.pop(),
-                size: AppDimens.iconButtonSize,
+                onPressed: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go(AppRoutes.home);
+                  }
+                },
+                size: actionSize,
               ),
               const SizedBox(width: AppDimens.spacingS),
               const Expanded(
@@ -117,22 +131,22 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
                 icon: Icons.undo,
                 onPressed: _controller.undo,
                 backgroundColor: AppColors.surfaceRaised,
-                size: AppDimens.iconButtonSize,
+                size: actionSize,
               ),
               const SizedBox(width: AppDimens.spacingXs),
               CircleIconButton(
                 icon: Icons.delete_outline,
                 onPressed: _controller.clear,
                 backgroundColor: AppColors.surfaceRaised,
-                size: AppDimens.iconButtonSize,
+                size: actionSize,
               ),
               const SizedBox(width: AppDimens.spacingXs),
               SizedBox(
-                width: 96,
+                width: sendWidth,
                 child: ListenableBuilder(
                   listenable: _controller,
                   builder: (context, _) => PillButton(
-                    text: _isSending ? 'Gönderiliyor' : 'Gönder',
+                    text: 'Gönder',
                     variant: PillButtonVariant.primary,
                     height: 40,
                     onPressed: _canSend && !_isSending ? _onSendPressed : null,
@@ -185,39 +199,23 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
         ),
       ),
       data: (connections) {
-        if (connections.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.all(AppDimens.spacingM),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Not göndermek için önce aktif bir bağlantı kur.',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => context.go(AppRoutes.connectFriend),
-                  child: const Text('Bağlan'),
-                ),
-              ],
-            ),
-          );
-        }
         final requestedId = widget.recipientId;
         final validRequested = connections.any(
           (person) => person.userId == requestedId,
         );
         final selectedId =
             _selectedRecipientId != null &&
-                connections.any(
-                  (person) => person.userId == _selectedRecipientId,
-                )
+                (_selectedRecipientId == userId ||
+                    connections.any(
+                      (person) => person.userId == _selectedRecipientId,
+                    ))
             ? _selectedRecipientId
             : validRequested
             ? requestedId
             : connections.length == 1
             ? connections.single.userId
+            : connections.isEmpty
+            ? userId
             : null;
         if (requestedId != null && !validRequested) {
           return const Padding(
@@ -241,14 +239,15 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
               labelText: 'Kime gönderiyorsun?',
               prefixIcon: Icon(Icons.person_outline),
             ),
-            items: connections
-                .map(
-                  (person) => DropdownMenuItem(
-                    value: person.userId,
-                    child: Text(person.nickname),
-                  ),
-                )
-                .toList(),
+            items: [
+              DropdownMenuItem(value: userId, child: const Text('Kendime')),
+              ...connections.map(
+                (person) => DropdownMenuItem(
+                  value: person.userId,
+                  child: Text(person.nickname),
+                ),
+              ),
+            ],
             onChanged: (value) => setState(() => _selectedRecipientId = value),
           ),
         );
@@ -256,7 +255,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     );
   }
 
-  Widget _buildToolPanel() {
+  Widget _buildToolPanel({required bool compact}) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -267,24 +266,33 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
           topRight: Radius.circular(AppDimens.radiusHero),
         ),
       ),
-      padding: const EdgeInsets.all(AppDimens.spacingM),
+      padding: EdgeInsets.all(
+        compact ? AppDimens.spacingS : AppDimens.spacingM,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            runSpacing: AppDimens.spacingS,
-            children: [_buildColorDots(), _buildWidthSelector()],
-          ),
-          const SizedBox(height: AppDimens.spacingM),
+          if (!compact) ...[
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              runSpacing: AppDimens.spacingS,
+              children: [_buildColorDots(), _buildWidthSelector()],
+            ),
+            const SizedBox(height: AppDimens.spacingM),
+            _buildBackgroundPicker(),
+            const SizedBox(height: AppDimens.spacingM),
+          ],
           TextField(
             onChanged: (value) => setState(() => _shortNote = value),
-            maxLength: 120,
-            maxLines: 1,
+            maxLength: 300,
+            minLines: 1,
+            maxLines: compact ? 1 : 3,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
             decoration: InputDecoration(
-              hintText: 'Kısa bir not ekle...',
+              hintText: 'İstersen notunu klavyeden yaz...',
               counterText: '',
-              prefixIcon: const Icon(Icons.edit, size: 20),
+              prefixIcon: const Icon(Icons.keyboard_alt_outlined, size: 20),
               filled: true,
               fillColor: AppColors.background,
               contentPadding: const EdgeInsets.symmetric(
@@ -310,6 +318,71 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     );
   }
 
+  Widget _buildBackgroundPicker() {
+    const backgrounds = [
+      Color(0xFFFEFBF4),
+      Color(0xFFFFF1F2),
+      Color(0xFFEFF6FF),
+      Color(0xFFECFDF5),
+      Color(0xFFF5F3FF),
+      Color(0xFF252525),
+      Color(0xFF1E293B),
+      Color(0xFF172554),
+      Color(0xFF3B1F3A),
+    ];
+    return Row(
+      children: [
+        const Icon(
+          Icons.palette_outlined,
+          size: 18,
+          color: AppColors.textSecondary,
+        ),
+        const SizedBox(width: AppDimens.spacingS),
+        const Text(
+          'Arka plan',
+          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+        ),
+        const SizedBox(width: AppDimens.spacingS),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final color in backgrounds)
+                  GestureDetector(
+                    onTap: () =>
+                        setState(() => _selectedBackgroundColor = color),
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      margin: const EdgeInsets.only(left: 6),
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: _selectedBackgroundColor == color
+                              ? AppColors.primary
+                              : AppColors.divider,
+                          width: _selectedBackgroundColor == color ? 2 : 1,
+                        ),
+                      ),
+                      child: _selectedBackgroundColor == color
+                          ? Icon(
+                              Icons.check,
+                              size: 15,
+                              color: textColorForBackground(color),
+                            )
+                          : null,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildColorDots() {
     final colors = [
       AppColors.surfaceRaised, // seçili, beyaz halka
@@ -317,6 +390,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
       AppColors.danger,
       const Color(0xFF1F7A53),
       const Color(0xFFD97706),
+      Colors.white,
     ];
 
     return Row(
@@ -385,15 +459,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
 
   bool get _canSend =>
       (_controller.strokes.isNotEmpty || _shortNote.trim().isNotEmpty) &&
-      (widget.recipientId != null ||
-          _selectedRecipientId != null ||
-          _hasSingleConnection);
-
-  bool get _hasSingleConnection {
-    final userId = ref.read(currentUserIdProvider);
-    if (userId == null) return false;
-    return ref.read(connectedPeopleProvider(userId)).valueOrNull?.length == 1;
-  }
+      ref.read(currentUserIdProvider) != null;
 
   void _onSendPressed() {
     if (_canSend && !_isSending) {
@@ -412,20 +478,34 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
       if (senderId == null) {
         throw StateError('Not göndermek için oturum açmanız gerekiyor.');
       }
-      final connections = await ref.read(
-        connectedPeopleProvider(senderId).future,
-      );
-      final recipientId =
-          widget.recipientId ??
-          _selectedRecipientId ??
-          (connections.length == 1 ? connections.single.userId : null);
-      if (recipientId == null ||
-          !connections.any((person) => person.userId == recipientId)) {
-        throw StateError('Not göndermek için geçerli bir bağlantı seç.');
+      final explicitRecipientId = widget.recipientId ?? _selectedRecipientId;
+      var recipientId = explicitRecipientId;
+      if (recipientId != senderId) {
+        List<ConnectedPerson> connections;
+        try {
+          connections = await ref.read(
+            connectedPeopleProvider(senderId).future,
+          );
+        } catch (_) {
+          if (explicitRecipientId != null) rethrow;
+          connections = const [];
+        }
+        recipientId ??= connections.length == 1
+            ? connections.single.userId
+            : senderId;
+        if (recipientId != senderId &&
+            !connections.any((person) => person.userId == recipientId)) {
+          throw StateError('Not göndermek için geçerli bir bağlantı seç.');
+        }
       }
+      recipientId ??= senderId;
       final hasDrawing = _controller.strokes.isNotEmpty;
       final pngBytes = hasDrawing
-          ? await _controller.exportPNG(width: 1024, height: 1024)
+          ? await _controller.exportPNG(
+              width: 1024,
+              height: 1024,
+              backgroundColor: _selectedBackgroundColor,
+            )
           : null;
 
       await ref
@@ -439,6 +519,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
                       : NoteType.mixed)
                 : NoteType.text,
             content: _shortNote.trim().isEmpty ? null : _shortNote.trim(),
+            backgroundColor: colorToHex(_selectedBackgroundColor),
             imageBytes: pngBytes,
             senderNickname: auth.currentProfile?.nickname,
           );
@@ -456,10 +537,24 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
           );
         } else {
           ref.invalidate(userNotesProvider(senderId));
+          ref.invalidate(userNotesStreamProvider(senderId));
           ref.invalidate(noteFeedProvider(senderId));
+          try {
+            await ref.read(noteFeedProvider(senderId).future);
+          } catch (error) {
+            debugPrint('Not kaydedildi, ana ekran akışı yenilenemedi: $error');
+          }
+          if (!mounted) return;
           context.go(AppRoutes.home);
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('Not gönderildi.')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                recipientId == senderId
+                    ? 'Not ana ekranına kaydedildi.'
+                    : 'Not gönderildi.',
+              ),
+            ),
+          );
         }
       }
     } catch (e) {

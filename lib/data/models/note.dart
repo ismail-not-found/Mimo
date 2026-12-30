@@ -70,6 +70,8 @@ class Note {
   final String? content;
   @JsonKey(name: 'image_url')
   final String? imageUrl;
+  @JsonKey(name: 'background_color', defaultValue: '#FEFBF4')
+  final String backgroundColor;
   @JsonKey(name: 'expiration_date')
   final DateTime? expirationDate;
   @JsonKey(name: 'delivery_status')
@@ -88,6 +90,7 @@ class Note {
     required this.type,
     this.content,
     this.imageUrl,
+    this.backgroundColor = '#FEFBF4',
     this.expirationDate,
     required this.deliveryStatus,
     required this.createdAt,
@@ -101,6 +104,7 @@ class Note {
   Note copyWith({
     String? imageUrl,
     bool clearImageUrl = false,
+    String? backgroundColor,
     DeliveryStatus? deliveryStatus,
   }) => Note(
     id: id,
@@ -109,6 +113,7 @@ class Note {
     type: type,
     content: content,
     imageUrl: clearImageUrl ? null : imageUrl ?? this.imageUrl,
+    backgroundColor: backgroundColor ?? this.backgroundColor,
     expirationDate: expirationDate,
     deliveryStatus: deliveryStatus ?? this.deliveryStatus,
     createdAt: createdAt,

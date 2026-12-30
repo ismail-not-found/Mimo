@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,9 @@ import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:mimo/features/note_delivery/note_provider.dart';
 import 'package:mimo/features/pairing/pairing_provider.dart';
 import 'package:uuid/uuid.dart';
+
+/// Davet kod doğrulama RPC'si için maksimum bekleme süresi.
+const Duration _invitationLookupTimeout = Duration(seconds: 15);
 
 class ConnectFriendScreen extends ConsumerStatefulWidget {
   const ConnectFriendScreen({super.key});
@@ -263,16 +268,28 @@ class _ConnectFriendScreenState extends ConsumerState<ConnectFriendScreen> {
     }
     setState(() => _isLoading = true);
     try {
+      debugPrint('Davet kodu doğrulanıyor: $code');
       final invitation = await ref
           .read(pairingRepositoryProvider)
-          .getInvitationByCode(code);
+          .getInvitationByCode(code)
+          .timeout(_invitationLookupTimeout, onTimeout: () {
+        throw TimeoutException(
+          'Sunucu yanıt vermedi ($code). İnternet bağlantınızı kontrol edin.',
+        );
+      });
+      debugPrint('Davet kodu yanıtı: $invitation');
       if (invitation == null || invitation.isExpired) {
-        _showMessage('Davet kodu bulunamadı veya süresi dolmuş.');
+        _showMessage('Davet kodu bulunamadı veya süresi dolmuş. '
+            'Kodu yeniden kontrol edin veya yeni bir kod oluşturun.');
         return;
       }
       if (!mounted) return;
       context.go('/invitation/${Uri.encodeComponent(code)}');
-    } catch (_) {
+    } on TimeoutException catch (e) {
+      debugPrint('Davet kodu zaman aşımına uğradı: $e');
+      _showMessage(e.message ?? 'Sunucu yanıt vermedi.');
+    } catch (e) {
+      debugPrint('Davet kodu doğrulama hatası: $e');
       _showMessage(
         'Davet kodu doğrulanamadı. Bağlantını kontrol edip tekrar dene.',
       );

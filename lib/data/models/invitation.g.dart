@@ -7,19 +7,19 @@ part of 'invitation.dart';
 // **************************************************************************
 
 Invitation _$InvitationFromJson(Map<String, dynamic> json) => Invitation(
-  id: json['id'] as String,
-  code: json['code'] as String,
-  inviterId: json['inviter_id'] as String,
-  inviteeId: json['invitee_id'] as String?,
-  status: $enumDecode(_$InvitationStatusEnumMap, json['status']),
-  expiresAt: DateTime.parse(json['expires_at'] as String),
-  createdAt: DateTime.parse(json['created_at'] as String),
-  acceptedAt: json['accepted_at'] == null
-      ? null
-      : DateTime.parse(json['accepted_at'] as String),
-  relationshipId: json['relationship_id'] as String?,
-  inviterNickname: json['inviter_nickname'] as String?,
-);
+      id: json['id'] as String,
+      code: json['code'] as String,
+      inviterId: json['inviter_id'] as String,
+      inviteeId: json['invitee_id'] as String?,
+      status: $enumDecode(_$InvitationStatusEnumMap, json['status']),
+      expiresAt: DateTime.parse(json['expires_at'] as String),
+      createdAt: DateTime.parse(json['created_at'] as String),
+      acceptedAt: json['accepted_at'] == null
+          ? null
+          : DateTime.parse(json['accepted_at'] as String),
+      relationshipId: json['relationship_id'] as String?,
+      inviterNickname: json['inviter_nickname'] as String?,
+    );
 
 Map<String, dynamic> _$InvitationToJson(Invitation instance) =>
     <String, dynamic>{
