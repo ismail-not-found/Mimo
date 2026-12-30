@@ -46,30 +46,6 @@ class _MemoriesPageState extends ConsumerState<MemoriesPage> {
     }
   }
 
-  Future<void> _markAsSeen(Note note) async {
-    final userId = ref.read(currentUserIdProvider);
-    if (userId == null) return;
-    try {
-      await ref.read(noteRepositoryProvider).updateDeliveryStatus(
-        noteId: note.id,
-        status: DeliveryStatus.seen,
-      );
-      ref.invalidate(userNotesProvider(userId));
-      ref.invalidate(userNotesStreamProvider(userId));
-      ref.invalidate(noteFeedProvider(userId));
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Not okundu olarak işaretlendi.')));
-      }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Güncellenemedi: $error')),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final userId = ref.watch(currentUserIdProvider);
@@ -274,18 +250,6 @@ class _MemoriesPageState extends ConsumerState<MemoriesPage> {
                         foregroundColor: Colors.white,
                         icon: Icons.delete_outline,
                         label: 'Sil',
-                      ),
-                    ],
-                  ),
-                  startActionPane: ActionPane(
-                    motion: const ScrollMotion(),
-                    children: [
-                      SlidableAction(
-                        onPressed: (context) => _markAsSeen(note),
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        icon: Icons.check,
-                        label: 'Okundu',
                       ),
                     ],
                   ),
