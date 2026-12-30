@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:mimo/core/components/initial_avatar.dart';
 import 'package:mimo/core/components/note_list_tile.dart';
-import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/components/section_header.dart';
 import 'package:mimo/core/constants/app_constants.dart';
+import 'package:mimo/core/utilities/color_utils.dart';
 import 'package:mimo/data/models/note.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:mimo/features/note_delivery/note_provider.dart';
@@ -65,17 +66,18 @@ class HomePage extends ConsumerWidget {
                         children: [
                           Text(
                             DateFormat('d MMMM EEEE', 'tr_TR').format(now),
-                            style: const TextStyle(
+                            style: GoogleFonts.lora(
                               fontSize: 13,
+                              fontStyle: FontStyle.italic,
                               color: AppColors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: AppDimens.spacingXs),
                           Text(
                             '$greeting,\n$nickname',
-                            style: const TextStyle(
+                            style: GoogleFonts.playfairDisplay(
                               fontSize: 28,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: AppColors.textPrimary,
                               height: 1.1,
                             ),
@@ -83,7 +85,12 @@ class HomePage extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    InitialAvatar(name: nickname, size: AppDimens.avatarMedium),
+                    InitialAvatar(
+                      name: nickname,
+                      size: AppDimens.avatarMedium,
+                      backgroundColor: AppColors.primary,
+                      textColor: Colors.white,
+                    ),
                   ],
                 ),
               ),
@@ -130,9 +137,9 @@ class HomePage extends ConsumerWidget {
               const SizedBox(height: AppDimens.spacingL),
               SectionHeader(
                 title: 'Son Notlar',
-                trailing: const Text(
+                trailing: Text(
                   'Tüm geçmiş',
-                  style: TextStyle(
+                  style: GoogleFonts.lora(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.primary,
@@ -286,56 +293,37 @@ class _LatestNoteCard extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(AppDimens.radiusHero),
       onTap: onOpen,
-      child: Container(
-        padding: const EdgeInsets.all(AppDimens.spacingL),
-        decoration: BoxDecoration(
-          color: AppColors.heroCard,
-          borderRadius: BorderRadius.circular(AppDimens.radiusHero),
-          border: Border.all(color: AppColors.heroBorder),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                InitialAvatar(name: entry.displayName, size: 36),
-                const SizedBox(width: AppDimens.spacingS),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        entry.isIncoming ? entry.displayName : 'Sen',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        DateFormat(
-                          'd MMM, HH:mm',
-                          'tr_TR',
-                        ).format(note.createdAt.toLocal()),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Container(
+              padding: const EdgeInsets.all(AppDimens.spacingL),
+              decoration: BoxDecoration(
+                color: AppColors.heroCard,
+                borderRadius: BorderRadius.circular(AppDimens.radiusHero),
+                border: Border.all(color: AppColors.heroBorder),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x12000000),
+                    blurRadius: 14,
+                    offset: Offset(0, 5),
                   ),
-                ),
-                const Icon(Icons.open_in_full, color: AppColors.textSecondary),
-              ],
+                ],
+              ),
             ),
-            if (note.imageUrl != null) ...[
-              const SizedBox(height: AppDimens.spacingL),
-              ClipRRect(
+          ),
+          if (note.imageUrl != null)
+            Positioned(
+              left: AppDimens.spacingL,
+              right: AppDimens.spacingL,
+              top: AppDimens.spacingL + 56,
+              bottom: AppDimens.spacingL + 28,
+              child: ClipRRect(
                 borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
                 child: Image.network(
                   note.imageUrl!,
                   width: double.infinity,
-                  height: 220,
+                  height: 300,
                   fit: BoxFit.contain,
                   errorBuilder: (_, _, _) => const SizedBox(
                     height: 120,
@@ -343,36 +331,57 @@ class _LatestNoteCard extends StatelessWidget {
                   ),
                 ),
               ),
-            ],
-            if (note.content?.isNotEmpty == true) ...[
-              const SizedBox(height: AppDimens.spacingL),
-              Text(
+            ),
+          Positioned(
+            right: 14,
+            bottom: 12,
+            child: SizedBox(
+              width: double.infinity,
+              child: Text(
+                entry.isPersonal
+                    ? 'Kendin'
+                    : entry.isIncoming
+                    ? entry.displayName
+                    : 'Sen',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.white.withOpacity(0.65),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          if (note.content?.trim().isNotEmpty == true && note.imageUrl == null)
+            Positioned(
+              left: AppDimens.spacingL,
+              right: AppDimens.spacingL,
+              top: AppDimens.spacingL,
+              bottom: AppDimens.spacingL + 28,
+              child: Text(
                 note.content!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
-                  color: AppColors.textPrimary,
+                  color: textColorForBackground(
+                    colorFromHex(note.backgroundColor),
+                  ),
                   height: 1.5,
                 ),
               ),
-            ],
-            const SizedBox(height: AppDimens.spacingL),
-            if (entry.isIncoming && !note.isSeen)
-              SizedBox(
-                width: double.infinity,
-                child: PillButton(
-                  text: 'Görüldü olarak işaretle',
-                  variant: PillButtonVariant.primary,
-                  onPressed: onSeen,
-                  icon: Icons.check,
-                ),
-              )
-            else
-              const Text(
-                'Notu açmak için dokun',
+            ),
+          if (note.imageUrl == null &&
+              note.content?.trim().isNotEmpty != true)
+            Positioned(
+              left: AppDimens.spacingL,
+              right: AppDimens.spacingL,
+              top: AppDimens.spacingL,
+              bottom: AppDimens.spacingL + 28,
+              child: const Text(
+                'Bu notta içerik bulunmuyor.',
                 style: TextStyle(color: AppColors.textSecondary),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
