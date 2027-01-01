@@ -37,6 +37,9 @@ open class MimoAppWidgetProvider : AppWidgetProvider() {
                 MimoSmallAppWidgetProvider::class.java to MimoSmallAppWidgetProvider(),
                 MimoSquareAppWidgetProvider::class.java to MimoSquareAppWidgetProvider(),
                 Mimo3x1AppWidgetProvider::class.java to Mimo3x1AppWidgetProvider(),
+                Mimo2x4AppWidgetProvider::class.java to Mimo2x4AppWidgetProvider(),
+                Mimo2x5AppWidgetProvider::class.java to Mimo2x5AppWidgetProvider(),
+                Mimo3x2AppWidgetProvider::class.java to Mimo3x2AppWidgetProvider(),
             )
             for ((providerClass, provider) in providers) {
                 val componentName = ComponentName(context, providerClass)
@@ -107,7 +110,7 @@ open class MimoAppWidgetProvider : AppWidgetProvider() {
                     BitmapFactory.decodeStream(
                         input,
                         null,
-                        BitmapFactory.Options().apply { inSampleSize = 4 },
+                        BitmapFactory.Options().apply { inSampleSize = 1 },
                     )
                     }
                 }.getOrNull()
@@ -148,6 +151,21 @@ class Mimo3x1AppWidgetProvider : MimoAppWidgetProvider() {
 class Mimo1x1AppWidgetProvider : MimoAppWidgetProvider() {
     override val widgetLayoutRes: Int
         get() = R.layout.widget_layout_1x1
+}
+
+class Mimo2x4AppWidgetProvider : MimoAppWidgetProvider() {
+    override val widgetLayoutRes: Int
+        get() = R.layout.widget_layout_2x4
+}
+
+class Mimo2x5AppWidgetProvider : MimoAppWidgetProvider() {
+    override val widgetLayoutRes: Int
+        get() = R.layout.widget_layout_2x5
+}
+
+class Mimo3x2AppWidgetProvider : MimoAppWidgetProvider() {
+    override val widgetLayoutRes: Int
+        get() = R.layout.widget_layout_3x2
 }
 
 

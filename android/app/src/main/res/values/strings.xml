@@ -7,4 +7,10 @@
     <string name="widget_1x1_description">Mimo notunu 1x1 küçük karede gösterir.</string>
     <string name="widget_small_description">Mimo notunu 2×1 yatay kartta gösterir.</string>
     <string name="widget_3x1_description">Mimo notunu 3x1 yatay kartta gösterir.</string>
+    <string name="widget_2x4_label">Mimo 2x4</string>
+    <string name="widget_2x4_description">Mimo notunu 2x4 büyük kartta gösterir.</string>
+    <string name="widget_2x5_label">Mimo 2x5</string>
+    <string name="widget_2x5_description">Mimo notunu 2x5 büyük kartta gösterir.</string>
+    <string name="widget_3x2_label">Mimo 3x2</string>
+    <string name="widget_3x2_description">Mimo notunu 3x2 büyük kartta gösterir.</string>
 </resources>

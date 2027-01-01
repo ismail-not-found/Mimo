@@ -1,0 +1,15 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="400dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="400dp"
+    android:maxResizeWidth="2000dp"
+    android:maxResizeHeight="2000dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="86400000"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_layout_2x5"
+    android:initialLayout="@layout/widget_layout_2x5"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_2x5_description">
+</appwidget-provider>
