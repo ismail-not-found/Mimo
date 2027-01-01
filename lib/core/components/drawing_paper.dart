@@ -36,7 +36,10 @@ class DrawingPaper extends StatelessWidget {
         child: Stack(
           children: [
             if (showGrid) _buildGrid(),
-            child,
+            Align(
+              alignment: Alignment.center,
+              child: child,
+            ),
           ],
         ),
       ),

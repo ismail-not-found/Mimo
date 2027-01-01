@@ -348,17 +348,23 @@ class _LatestNoteCard extends StatelessWidget {
                   ],
                 ),
                 if (note.imageUrl != null) ...[
-                  const SizedBox(height: AppDimens.spacingL),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
-                    child: Image.network(
-                      note.imageUrl!,
-                      width: double.infinity,
-                      height: 300,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const SizedBox(
-                        height: 120,
-                        child: Center(child: Icon(Icons.broken_image_outlined)),
+                  const SizedBox(height: AppDimens.spacingS),
+                  FractionallySizedBox(
+                    widthFactor: 0.8,
+                    alignment: Alignment.center,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
+                      child: Image.network(
+                        note.imageUrl!,
+                        fit: BoxFit.fitWidth,
+                        errorBuilder: (_, _, _) => Container(
+                          height: 120,
+                          decoration: BoxDecoration(
+                            color: colorFromHex(note.backgroundColor),
+                            borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
+                          ),
+                          child: const Center(child: Icon(Icons.broken_image_outlined)),
+                        ),
                       ),
                     ),
                   ),
