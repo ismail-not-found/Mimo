@@ -1,7 +1,9 @@
 /// Mimo — Login screen (koyu tema).
-/// E-posta/şifre ile Supabase Auth girişi.
+/// E-posta/şifre ile Supabase Auth girişi. "Beni Hatırla" ile email/şifre
+/// Hive'de lokal olarak saklanır.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:mimo/core/components/initial_avatar.dart';
 import 'package:mimo/core/components/pill_button.dart';
 import 'package:mimo/core/constants/app_constants.dart';
@@ -21,6 +23,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
+  bool _rememberMe = false;
+
+  static const _rememberMeBoxName = 'remember_me';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRememberMe();
+  }
+
+  Future<void> _loadRememberMe() async {
+    final box = Hive.box(_rememberMeBoxName);
+    final saved = box.get('remember_me');
+    if (saved != null && saved is Map) {
+      setState(() {
+        _emailController.text = saved['email'] ?? '';
+        _passwordController.text = saved['password'] ?? '';
+        _rememberMe = saved['enabled'] ?? false;
+      });
+    }
+  }
+
+  Future<void> _saveRememberMe() async {
+    final box = await Hive.openBox(_rememberMeBoxName);
+    await box.put('remember_me', {
+      'email': _emailController.text.trim(),
+      'password': _passwordController.text,
+      'enabled': _rememberMe,
+    });
+  }
+
+  Future<void> _clearRememberMe() async {
+    final box = await Hive.openBox(_rememberMeBoxName);
+    await box.delete('remember_me');
+  }
 
   @override
   void dispose() {
@@ -67,6 +104,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
       return;
     }
+
+    // Remember me kaydı
+    if (_rememberMe) {
+      await _saveRememberMe();
+    } else {
+      await _clearRememberMe();
+    }
+
+    if (!mounted) return;
 
     final inviteCode = GoRouterState.of(context).uri.queryParameters['invite'];
     if (inviteCode != null && inviteCode.isNotEmpty) {
@@ -154,6 +200,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                     ),
+                  ),
+                  const SizedBox(height: AppDimens.spacingS),
+
+                  // Remember me row
+                  Row(
+                    children: [
+                      Checkbox(
+                        value: _rememberMe,
+                        onChanged: isLoading
+                            ? null
+                            : (value) => setState(() => _rememberMe = value ?? false),
+                        activeColor: AppColors.primary,
+                      ),
+                      const SizedBox(width: AppDimens.spacingS),
+                      const Text(
+                        'Beni Hatırla',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppDimens.spacingM),
 
