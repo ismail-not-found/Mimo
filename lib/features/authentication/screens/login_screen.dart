@@ -223,7 +223,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppDimens.spacingM),
+                  const SizedBox(height: AppDimens.spacingS),
 
                   // Forgot password
                   Align(
@@ -241,7 +241,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: AppDimens.spacingXxl),
+                  const SizedBox(height: AppDimens.spacingL),
 
                   // Submit
                   SizedBox(
