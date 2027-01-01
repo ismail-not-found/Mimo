@@ -34,7 +34,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _loadRememberMe() async {
-    final box = Hive.box(_rememberMeBoxName);
+    final box = await Hive.openBox(_rememberMeBoxName);
     final saved = box.get('remember_me');
     if (saved != null && saved is Map) {
       setState(() {

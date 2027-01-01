@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -16,6 +17,7 @@ void main() async {
 
   // Hive'i başlat (offline kuyruk için)
   await Hive.initFlutter();
+  await Hive.openBox('remember_me');
 
   // Offline kuyruğu servisini başlat
   await OfflineQueueService.instance.init();
@@ -44,6 +46,14 @@ void main() async {
   if (ConnectivityService.instance.isOnline.value) {
     await OfflineQueueService.instance.retryPending();
   }
+
+  // Ekran yönünü hem dikey hem yataya izin ver
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]);
 
   runApp(const ProviderScope(child: MimoApp()));
 }
