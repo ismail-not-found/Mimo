@@ -203,43 +203,42 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: AppDimens.spacingS),
 
-                  // Remember me row
+                  // Remember me row + forgot password (same row)
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Checkbox(
-                        value: _rememberMe,
-                        onChanged: isLoading
-                            ? null
-                            : (value) => setState(() => _rememberMe = value ?? false),
-                        activeColor: AppColors.primary,
+                      Row(
+                        children: [
+                          Checkbox(
+                            value: _rememberMe,
+                            onChanged: isLoading
+                                ? null
+                                : (value) => setState(() => _rememberMe = value ?? false),
+                            activeColor: AppColors.primary,
+                          ),
+                          const SizedBox(width: AppDimens.spacingS),
+                          const Text(
+                            'Beni Hatırla',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: AppDimens.spacingS),
-                      const Text(
-                        'Beni Hatırla',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textPrimary,
+                      TextButton(
+                        onPressed: isLoading
+                            ? null
+                            : () => context.go('/forgot-password'),
+                        child: const Text(
+                          'Şifrenizi mi unuttunuz?',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: AppDimens.spacingS),
-
-                  // Forgot password
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: isLoading
-                          ? null
-                          : () => context.go('/forgot-password'),
-                      child: const Text(
-                        'Şifrenizi mi unuttunuz?',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
                   ),
                   const SizedBox(height: AppDimens.spacingL),
 
