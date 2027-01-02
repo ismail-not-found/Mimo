@@ -163,6 +163,7 @@ class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
           expirationDate: expirationDate,
         );
         state = const AsyncValue.data(null);
+        ref.invalidate(userNotesStreamProvider(senderId));
         ref.invalidate(noteFeedProvider(senderId));
       } catch (e, st) {
         state = AsyncValue.error(e, st);
@@ -184,6 +185,7 @@ class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
         expirationDate: expirationDate,
       );
       state = const AsyncValue.data(null);
+      ref.invalidate(userNotesStreamProvider(senderId));
       ref.invalidate(noteFeedProvider(senderId));
     } catch (e, st) {
       state = AsyncValue.error(e, st);
