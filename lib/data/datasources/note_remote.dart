@@ -121,7 +121,7 @@ class NoteRemoteDataSource {
     try {
       final signedUrl = await _supabase.client.storage
           .from('note-images')
-          .createSignedUrl(path, 60 * 60 * 24 * 30);
+          .createSignedUrl(path, 60 * 60 * 24 * 7);
       return note.copyWith(imageUrl: signedUrl);
     } catch (_) {
       return note.copyWith(clearImageUrl: true);
