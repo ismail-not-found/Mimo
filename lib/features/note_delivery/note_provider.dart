@@ -124,13 +124,14 @@ class NoteFeedEntry {
 /// Not gönderme işlemi. Çevrimdışıysa notı kuyraya alır.
 final sendNoteProvider =
     StateNotifierProvider<SendNoteNotifier, AsyncValue<void>>((ref) {
-      return SendNoteNotifier(ref.watch(noteRepositoryProvider));
+      return SendNoteNotifier(ref.read(noteRepositoryProvider), ref);
     });
 
 class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
   final NoteRepository _repository;
+  final Ref ref;
 
-  SendNoteNotifier(this._repository) : super(const AsyncValue.data(null));
+  SendNoteNotifier(this._repository, this.ref) : super(const AsyncValue.data(null));
 
   Future<void> sendNote({
     required String senderId,
@@ -162,6 +163,7 @@ class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
           expirationDate: expirationDate,
         );
         state = const AsyncValue.data(null);
+        ref.invalidate(noteFeedProvider(senderId));
       } catch (e, st) {
         state = AsyncValue.error(e, st);
         rethrow;
@@ -182,6 +184,7 @@ class SendNoteNotifier extends StateNotifier<AsyncValue<void>> {
         expirationDate: expirationDate,
       );
       state = const AsyncValue.data(null);
+      ref.invalidate(noteFeedProvider(senderId));
     } catch (e, st) {
       state = AsyncValue.error(e, st);
       rethrow;
