@@ -7,7 +7,6 @@ import 'package:mimo/data/models/note_asset.dart';
 
 class NoteRemoteDataSource {
   final SupabaseService _supabase = SupabaseService();
-  final Map<String, _CachedSignedUrl> _signedImageUrls = {};
 
   /// Yeni bir not gönderir (notes + note_assets).
   Future<Note> sendNote({
@@ -120,17 +119,9 @@ class NoteRemoteDataSource {
       );
     }
     try {
-      final cached = _signedImageUrls[path];
-      if (cached != null && cached.expiresAt.isAfter(DateTime.now())) {
-        return note.copyWith(imageUrl: cached.url);
-      }
       final signedUrl = await _supabase.client.storage
           .from('note-images')
           .createSignedUrl(path, 60 * 60 * 24 * 30);
-      _signedImageUrls[path] = _CachedSignedUrl(
-        url: signedUrl,
-        expiresAt: DateTime.now().add(const Duration(days: 29)),
-      );
       return note.copyWith(imageUrl: signedUrl);
     } catch (_) {
       return note.copyWith(clearImageUrl: true);
@@ -195,9 +186,4 @@ class NoteRemoteDataSource {
   }
 }
 
-class _CachedSignedUrl {
-  const _CachedSignedUrl({required this.url, required this.expiresAt});
 
-  final String url;
-  final DateTime expiresAt;
-}

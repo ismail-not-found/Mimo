@@ -169,7 +169,7 @@ class _NoteContent extends StatelessWidget {
         ? ClipRRect(
             borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
             child: Image.network(
-              note.imageUrl!,
+              '${note.imageUrl}?t=${note.imageUrl.hashCode}',
               width: double.infinity,
               height: double.infinity,
               fit: BoxFit.contain,

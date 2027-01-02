@@ -355,7 +355,7 @@ class _LatestNoteCard extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
                       child: Image.network(
-                        note.imageUrl!,
+                        '${note.imageUrl}?t=${note.imageUrl.hashCode}',
                         fit: BoxFit.fitWidth,
                         errorBuilder: (_, _, _) => Container(
                           height: 120,
