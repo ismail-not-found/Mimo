@@ -7,18 +7,46 @@ import 'package:mimo/core/components/initial_avatar.dart';
 import 'package:mimo/core/components/note_list_tile.dart';
 import 'package:mimo/core/components/section_header.dart';
 import 'package:mimo/core/constants/app_constants.dart';
+import 'package:mimo/core/services/connectivity_service.dart';
 import 'package:mimo/core/utilities/color_utils.dart';
 import 'package:mimo/data/models/note.dart';
 import 'package:mimo/features/authentication/auth_provider.dart';
 import 'package:mimo/features/note_delivery/note_provider.dart';
 import 'package:mimo/features/pairing/pairing_provider.dart';
 
-class HomePage extends ConsumerWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final auth = ref.watch(authNotifierProvider).value;
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> {
+  @override
+  void initState() {
+    super.initState();
+    ConnectivityService.instance.isOnline.addListener(_onConnectivityChanged);
+  }
+
+  void _onConnectivityChanged() {
+    if (ConnectivityService.instance.isOnline.value) {
+      final userId = ref.read(authNotifierProvider).value?.user?.id;
+      if (userId != null) {
+        ref.invalidate(noteFeedProvider(userId));
+        ref.invalidate(userNotesStreamProvider(userId));
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    ConnectivityService.instance.isOnline.removeListener(_onConnectivityChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.read(authNotifierProvider).value;
     final userId = auth?.user?.id;
     final nickname = auth?.profile?.nickname ?? 'Mimo';
     final now = DateTime.now();
@@ -181,7 +209,8 @@ class HomePage extends ConsumerWidget {
                                         : 'Sen · ${entry.displayName}',
                                     time: _formatNoteTime(note.createdAt),
                                     preview: _notePreview(note),
-                                    hasUnread: entry.isIncoming && !note.isSeen,
+                                    hasUnread:
+                                        entry.isIncoming && !note.isSeen,
                                     isSeen: !entry.isIncoming && note.isSeen,
                                     onTap: () => context.pushNamed(
                                       'note-detail',
@@ -242,9 +271,7 @@ class _ConnectionsStrip extends StatelessWidget {
         ),
         data: (people) => people.isEmpty
             ? const Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppDimens.pagePadding,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: AppDimens.pagePadding),
                 child: Text(
                   'Henüz aktif bağlantın yok.',
                   style: TextStyle(color: AppColors.textSecondary),
@@ -353,20 +380,28 @@ class _LatestNoteCard extends StatelessWidget {
                     widthFactor: 0.8,
                     alignment: Alignment.center,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
+                      borderRadius: BorderRadius.circular(
+                        AppDimens.radiusDrawing,
+                      ),
                       child: Image.network(
                         '${note.imageUrl}?t=${note.imageUrl.hashCode}',
                         fit: BoxFit.fitWidth,
                         errorBuilder: (context, error, stackTrace) {
-                          debugPrint('RESIM_YÜKLEME_HATASI: noteId=${note.id}, imageUrl=${note.imageUrl}, error=$error');
+                          debugPrint(
+                            'RESIM_YÜKLEME_HATASI: noteId=${note.id}, imageUrl=${note.imageUrl}, error=$error',
+                          );
                           debugPrint('StackTrace: $stackTrace');
                           return Container(
                             height: 120,
                             decoration: BoxDecoration(
                               color: colorFromHex(note.backgroundColor),
-                              borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
+                              borderRadius: BorderRadius.circular(
+                                AppDimens.radiusDrawing,
+                              ),
                             ),
-                            child: const Center(child: Icon(Icons.broken_image_outlined)),
+                            child: const Center(
+                              child: Icon(Icons.broken_image_outlined),
+                            ),
                           );
                         },
                       ),
@@ -380,7 +415,9 @@ class _LatestNoteCard extends StatelessWidget {
                     padding: const EdgeInsets.all(AppDimens.spacingM),
                     decoration: BoxDecoration(
                       color: colorFromHex(note.backgroundColor),
-                      borderRadius: BorderRadius.circular(AppDimens.radiusInput),
+                      borderRadius: BorderRadius.circular(
+                        AppDimens.radiusInput,
+                      ),
                     ),
                     child: Text(
                       note.content!,

@@ -20,6 +20,16 @@ final noteRepositoryProvider = Provider<NoteRepository>((ref) {
   return NoteRepository(NoteRemoteDataSource());
 });
 
+/// Connectivity servisi Riverpod provider'ı.
+/// İnternet bağlantısı değişikliklerini dinlemek için kullanılır.
+final connectivityServiceProvider = Provider((ref) {
+  ref.onDispose(() {
+    ConnectivityService.instance.stopListening();
+  });
+  ConnectivityService.instance.startListening();
+  return ConnectivityService.instance;
+});
+
 /// Geçerli kullanıcıya ait gönderilen ve alınan notları yükler.
 /// Family kullanımı, farklı oturumlar arasında eski kullanıcının notlarının
 /// ekranda kalmasını engeller.
