@@ -173,10 +173,14 @@ class _NoteContent extends StatelessWidget {
               width: double.infinity,
               height: double.infinity,
               fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const SizedBox(
-                height: 180,
-                child: Center(child: Icon(Icons.broken_image_outlined)),
-              ),
+              errorBuilder: (context, error, stackTrace) {
+                debugPrint('RESIM_YÜKLEME_HATASI: noteId=${note.id}, imageUrl=${note.imageUrl}, error=$error');
+                debugPrint('StackTrace: $stackTrace');
+                return const SizedBox(
+                  height: 180,
+                  child: Center(child: Icon(Icons.broken_image_outlined)),
+                );
+              },
             ),
           )
         : Container(
