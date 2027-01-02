@@ -357,14 +357,18 @@ class _LatestNoteCard extends StatelessWidget {
                       child: Image.network(
                         '${note.imageUrl}?t=${note.imageUrl.hashCode}',
                         fit: BoxFit.fitWidth,
-                        errorBuilder: (_, _, _) => Container(
-                          height: 120,
-                          decoration: BoxDecoration(
-                            color: colorFromHex(note.backgroundColor),
-                            borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
-                          ),
-                          child: const Center(child: Icon(Icons.broken_image_outlined)),
-                        ),
+                        errorBuilder: (context, error, stackTrace) {
+                          debugPrint('RESIM_YÜKLEME_HATASI: noteId=${note.id}, imageUrl=${note.imageUrl}, error=$error');
+                          debugPrint('StackTrace: $stackTrace');
+                          return Container(
+                            height: 120,
+                            decoration: BoxDecoration(
+                              color: colorFromHex(note.backgroundColor),
+                              borderRadius: BorderRadius.circular(AppDimens.radiusDrawing),
+                            ),
+                            child: const Center(child: Icon(Icons.broken_image_outlined)),
+                          );
+                        },
                       ),
                     ),
                   ),
